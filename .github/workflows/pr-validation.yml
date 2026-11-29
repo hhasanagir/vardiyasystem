@@ -50,6 +50,12 @@ jobs:
           cache-dependency-path: ${{ matrix.workspace }}/package-lock.json
       - run: npm ci
         working-directory: ${{ matrix.workspace }}
+      # Prisma 7 no longer generates the client in @prisma/client's postinstall.
+      # Lint and typecheck are type-aware, so they need the generated types.
+      - name: Generate Prisma Client
+        if: matrix.workspace == 'backend'
+        run: npx prisma generate
+        working-directory: backend
       - name: Lint
         run: npm run lint
         working-directory: ${{ matrix.workspace }}
