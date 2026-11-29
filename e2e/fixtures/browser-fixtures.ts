@@ -20,9 +20,18 @@ const backendRequire = createRequire(join(__dirname, '..', '..', 'backend', 'pac
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { PrismaClient } = backendRequire('@prisma/client') as typeof import('@prisma/client');
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { PrismaPg } = backendRequire('@prisma/adapter-pg') as typeof import('@prisma/adapter-pg');
 const bcrypt = backendRequire('bcrypt') as typeof import('bcrypt');
 
-export const prisma = new PrismaClient();
+const connectionString =
+  process.env.DATABASE_DIRECT_URL ??
+  process.env.DATABASE_URL ??
+  'postgresql://postgres:postgres@localhost:5432/vardiyasystem_test';
+
+export const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString }),
+});
 
 export type BrowserUserSpec = {
   key: string;

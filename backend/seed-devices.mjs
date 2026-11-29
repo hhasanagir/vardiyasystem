@@ -1,17 +1,17 @@
+import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
 
-const require = createRequire(import.meta.url);
+const connectionString =
+  process.env.DATABASE_DIRECT_URL ??
+  process.env.DATABASE_URL ??
+  'postgresql://postgres:postgres@localhost:5432/vardiyasystem';
 
-let prisma;
-try {
-  const { PrismaClient: LocalClient } = require('@prisma/client');
-  prisma = new LocalClient();
-} catch {
-  prisma = new PrismaClient();
-}
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString }),
+});
 
 const ORG_ID = 'org-001';
 
