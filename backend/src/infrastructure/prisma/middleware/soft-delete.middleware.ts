@@ -1,10 +1,21 @@
 import { Prisma } from '@prisma/client';
-
-type PrismaModel = { name: string } & Record<string, unknown>;
+import type { MiddlewareParams, PrismaMiddleware } from './types';
 
 const SOFT_DELETABLE_MODELS = new Set([
   'NotificationRecipient',
 ]);
+
+type MutableArgs = {
+  where?: Record<string, unknown>;
+  data?: Record<string, unknown>;
+  [key: string]: unknown;
+};
+
+function argsOf(params: MiddlewareParams): MutableArgs {
+  const args = (params.args ?? {}) as MutableArgs;
+  params.args = args;
+  return args;
+}
 
 /**
  * Models that soft-delete but have no `updatedAt` column. Injecting one produced
@@ -37,11 +48,8 @@ function ArrayModelGuard(datamodel: unknown): datamodel is { models: Array<{ nam
 
 const MODELS_WITHOUT_UPDATED_AT = withoutUpdatedAt(SOFT_DELETABLE_MODELS);
 
-export function createSoftDeleteMiddleware(): Prisma.Middleware {
-  return async (
-    params: Prisma.MiddlewareParams,
-    next: (params: Prisma.MiddlewareParams) => Promise<unknown>,
-  ): Promise<unknown> => {
+export function createSoftDeleteMiddleware(): PrismaMiddleware {
+  return async (params, next): Promise<unknown> => {
     const modelName = params.model as string;
     if (!modelName || !SOFT_DELETABLE_MODELS.has(modelName)) {
       return next(params);
@@ -55,42 +63,41 @@ export function createSoftDeleteMiddleware(): Prisma.Middleware {
 
     if (params.action === 'findUnique') {
       params.action = 'findFirst';
+      const args = argsOf(params);
       params.args = {
-        ...params.args,
-        where: { ...params.args?.where, deletedAt: null },
+        ...args,
+        where: { ...(args.where ?? {}), deletedAt: null },
       };
     }
 
     if (params.action === 'findMany' || params.action === 'findFirst') {
-      if (!params.args) params.args = {};
-      if (!params.args.where) params.args.where = {};
-      if (params.args.where.deletedAt === undefined) {
-        params.args.where.deletedAt = null;
+      const args = argsOf(params);
+      if (!args.where) args.where = {};
+      if (args.where.deletedAt === undefined) {
+        args.where.deletedAt = null;
       }
     }
 
     if (params.action === 'update' || params.action === 'updateMany') {
-      if (!params.args) params.args = {};
-      if (!params.args.where) params.args.where = {};
-      if (params.args.where.deletedAt === undefined) {
-        params.args.where.deletedAt = null;
+      const args = argsOf(params);
+      if (!args.where) args.where = {};
+      if (args.where.deletedAt === undefined) {
+        args.where.deletedAt = null;
       }
     }
 
     if (params.action === 'delete') {
       params.action = 'update';
+      const args = argsOf(params);
       params.args = {
-        ...params.args,
-        data: { ...(params.args?.data as object | undefined), ...softDeleteData() },
+        ...args,
+        data: { ...(args.data ?? {}), ...softDeleteData() },
       };
     }
 
     if (params.action === 'deleteMany') {
       params.action = 'updateMany';
-      params.args = {
-        ...params.args,
-        data: softDeleteData(),
-      };
+      params.args = { ...argsOf(params), data: softDeleteData() };
     }
 
     return next(params);

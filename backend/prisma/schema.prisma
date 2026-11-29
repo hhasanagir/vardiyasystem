@@ -1,13 +1,12 @@
 generator client {
   provider        = "prisma-client-js"
+  output          = "../node_modules/.prisma/client"
   previewFeatures = ["postgresqlExtensions"]
   binaryTargets   = ["native", "linux-musl-openssl-3.0.x"]
 }
 
 datasource db {
   provider   = "postgresql"
-  url        = env("DATABASE_URL")
-  directUrl  = env("DATABASE_DIRECT_URL")
   extensions = [btree_gin, citext, ltree, pg_stat_statements, pgcrypto]
 }
 

@@ -11,6 +11,7 @@
     "types": ["node"],
     "paths": {
       "@prisma/client": ["../backend/node_modules/@prisma/client"],
+      "@prisma/adapter-pg": ["../backend/node_modules/@prisma/adapter-pg"],
       "bcrypt": ["../backend/node_modules/@types/bcrypt"]
     }
   },

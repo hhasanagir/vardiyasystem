@@ -15,6 +15,8 @@ COPY package*.json ./
 RUN npm ci --ignore-scripts && npm rebuild bcrypt --build-from-source
 
 COPY prisma ./prisma
+# Prisma 7 reads datasource URLs from this config; schema.prisma no longer has one.
+COPY prisma.config.ts ./
 RUN npx prisma generate
 
 COPY tsconfig*.json ./
@@ -52,6 +54,7 @@ COPY --from=builder --chown=vardiya:vardiya /app/node_modules ./node_modules
 COPY --from=builder --chown=vardiya:vardiya /app/dist ./dist
 COPY --from=builder --chown=vardiya:vardiya /app/node_modules/.prisma ./node_modules/.prisma
 COPY --chown=vardiya:vardiya prisma ./prisma
+COPY --chown=vardiya:vardiya prisma.config.ts ./prisma.config.ts
 
 USER vardiya
 

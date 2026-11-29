@@ -1,6 +1,15 @@
+import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({
+    connectionString:
+      process.env.DATABASE_DIRECT_URL ??
+      process.env.DATABASE_URL ??
+      'postgresql://postgres:postgres@localhost:5432/vardiyasystem',
+  }),
+});
 
 const TECH_SLOT = {
   day: { startTime: '08:00', endTime: '20:00', durationHours: 12 },

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { PrismaClient } from '@prisma/client';
+import { createPrismaClient } from '../../../../prisma/prisma-client';
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 describe('DeviceOffDate — Domain Model & API (Phase 5C.2)', () => {
   let testUserId: string;

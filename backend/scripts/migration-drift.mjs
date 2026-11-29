@@ -53,6 +53,13 @@ if (!existsSync(SCHEMA_FILE)) {
   fail(`schema file not found: ${SCHEMA_FILE}`);
 }
 
+// Prisma 7 requires the configured datasource and the shadow database to be
+// different (P3025). This diff reads only the migrations directory and the
+// schema, so a non-existent sibling URL is used as the configured datasource
+// while the caller-supplied URL remains the shadow database.
+const configuredUrl = new URL(databaseUrl);
+configuredUrl.pathname = `${configuredUrl.pathname}_driftconfig`;
+
 const [command, ...commandArgs] = resolvePrisma();
 const result = spawnSync(
   command,
@@ -62,13 +69,21 @@ const result = spawnSync(
     'diff',
     '--from-migrations',
     MIGRATIONS_DIR,
-    '--to-schema-datamodel',
+    '--to-schema',
     SCHEMA_FILE,
-    '--shadow-database-url',
-    databaseUrl,
     '--script',
   ],
-  { encoding: 'utf8', cwd: BACKEND },
+  {
+    encoding: 'utf8',
+    cwd: BACKEND,
+    // Prisma 7 reads the shadow URL from prisma.config.ts, not from a CLI flag.
+    env: {
+      ...process.env,
+      DATABASE_URL: configuredUrl.toString(),
+      DATABASE_DIRECT_URL: configuredUrl.toString(),
+      SHADOW_DATABASE_URL: databaseUrl,
+    },
+  },
 );
 
 const stdout = String(result.stdout ?? '');

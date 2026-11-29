@@ -1,7 +1,7 @@
-import { PrismaClient } from '@prisma/client';
+import { createPrismaClient } from './prisma-client';
 import * as bcrypt from 'bcrypt';
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 const DEFAULT_PASSWORD = process.env.SEED_PERSONNEL_PASSWORD || '123456';
 
 interface PersonnelRow {

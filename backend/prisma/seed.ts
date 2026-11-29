@@ -1,11 +1,11 @@
-import { PrismaClient } from '@prisma/client';
+import { createPrismaClient } from './prisma-client';
 import * as bcrypt from 'bcrypt';
 import { applyMrMasterConfig } from './mri-master-config';
 import { applyRadiologyMasterConfig } from './radiology-master-config';
 import { applyNukleerMasterConfig } from './nukleer-master-config';
 import { applyOnkolojiMasterConfig } from './onkoloji-master-config';
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || 'admin123';
 const ADMIN2_PASSWORD = process.env.SEED_ADMIN_2_PASSWORD || 'Admin123!';
