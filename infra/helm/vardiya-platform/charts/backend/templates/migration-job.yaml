@@ -38,9 +38,8 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.existingSecret }}
                   key: database_direct_url
-            # Prisma's schema declares both url and directUrl (schema.prisma),
-            # so `migrate deploy` aborts with P1012 unless DATABASE_DIRECT_URL is
-            # also present (defect D14).
+            # Prisma 7 reads migrate URLs from prisma.config.ts (shipped in the
+            # image), preferring DATABASE_DIRECT_URL over DATABASE_URL.
             - name: DATABASE_DIRECT_URL
               valueFrom:
                 secretKeyRef:

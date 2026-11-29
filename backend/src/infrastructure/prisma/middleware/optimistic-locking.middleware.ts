@@ -1,29 +1,25 @@
-import { Prisma, PrismaClient } from '@prisma/client';
+import type { PrismaMiddleware } from './types';
 
 const VERSIONED_MODELS = new Set([
   'Schedule', 'Assignment', 'Personnel',
 ]);
 
-interface VersionedRecord {
-  version: number;
-  [key: string]: unknown;
-}
-
-export function createOptimisticLockingMiddleware(): Prisma.Middleware {
-  return async (
-    params: Prisma.MiddlewareParams,
-    next: (params: Prisma.MiddlewareParams) => Promise<unknown>,
-  ): Promise<unknown> => {
+export function createOptimisticLockingMiddleware(): PrismaMiddleware {
+  return async (params, next): Promise<unknown> => {
     const modelName = params.model as string;
     if (!modelName || !VERSIONED_MODELS.has(modelName)) {
       return next(params);
     }
 
     if (params.action === 'update') {
-      const whereVersion = params.args?.where?.version;
+      const args = (params.args ?? {}) as {
+        where?: Record<string, unknown>;
+        data?: Record<string, unknown>;
+      };
+      params.args = args;
+      const whereVersion = args.where?.version;
       if (whereVersion !== undefined) {
-        params.args.where.version = whereVersion;
-        params.args.data.version = { increment: 1 };
+        args.data = { ...(args.data ?? {}), version: { increment: 1 } };
       }
     }
 

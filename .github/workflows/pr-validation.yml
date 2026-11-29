@@ -21,9 +21,9 @@ env:
   REDIS_URL: redis://localhost:6379
   JWT_ACCESS_TOKEN_SECRET: ci-validation-secret
   JWT_REFRESH_TOKEN_SECRET: ci-validation-secret
-  # prisma/schema.prisma:10 reads directUrl = env("DATABASE_DIRECT_URL").
-  # `generate` never needs it, but `prisma validate` and every `prisma migrate
-  # deploy` step exit 1 with P1012 "Environment variable not found" without it.
+  # Prisma 7 reads the CLI datasource URL from backend/prisma.config.ts via
+  # DATABASE_DIRECT_URL (falling back to DATABASE_URL); `migrate deploy` needs
+  # it, while `generate` can run with the config fallback alone.
   DATABASE_DIRECT_URL: postgresql://postgres:postgres@localhost:5432/vardiyasystem_test
   # EncryptionService throws during Nest bootstrap unless this is >= 64 hex
   # chars, so no job that boots the API can start without it. Test-only value.

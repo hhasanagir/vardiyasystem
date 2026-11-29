@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { AsyncLocalStorage } from 'async_hooks';
+import type { PrismaMiddleware } from './types';
 
 export const tenantContext = new AsyncLocalStorage<{ organizationId: string }>();
 
@@ -48,11 +49,8 @@ function collectOrgColumnModels(): ReadonlySet<string> {
 
 const ORG_COLUMN_MODELS: ReadonlySet<string> = collectOrgColumnModels();
 
-export function createTenantMiddleware(): Prisma.Middleware {
-  return async (
-    params: Prisma.MiddlewareParams,
-    next: (params: Prisma.MiddlewareParams) => Promise<unknown>,
-  ): Promise<unknown> => {
+export function createTenantMiddleware(): PrismaMiddleware {
+  return async (params, next): Promise<unknown> => {
     const store = tenantContext.getStore();
     if (!store) return next(params);
 

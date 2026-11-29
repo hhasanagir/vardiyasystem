@@ -21,9 +21,9 @@ env:
   NODE_VERSION: '22'
   REGISTRY: ghcr.io
   IMAGE_TAG: ${{ github.sha }}
-  # prisma/schema.prisma:10 reads directUrl = env("DATABASE_DIRECT_URL").
-  # `prisma migrate deploy` exits 1 with P1012 without it; keep in sync with
-  # the DATABASE_DIRECT_URL defined in pr-validation.yml.
+  # Prisma 7 reads the CLI datasource URL from backend/prisma.config.ts via
+  # DATABASE_DIRECT_URL (falling back to DATABASE_URL); keep in sync with
+  # pr-validation.yml.
   DATABASE_DIRECT_URL: postgresql://postgres:postgres@localhost:5432/vardiyasystem_test
 
 jobs:

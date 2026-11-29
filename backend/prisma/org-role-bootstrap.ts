@@ -1,7 +1,7 @@
-import { PrismaClient } from '@prisma/client';
+import { createPrismaClient } from './prisma-client';
 import { RbacRolesSeed, RbacPermissionsSeed, RbacRolePermissionSeed } from '../src/modules/rbac/seeds/rbac-seed.data';
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 const TARGET = new Set(['FIELD_SUPERVISOR', 'PROJECT_MANAGER', 'CHIEF_TECHNICIAN', 'HR']);
 
