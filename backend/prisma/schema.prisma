@@ -108,6 +108,7 @@ model User {
   emergencyAccessGrants   EmergencyAccessGrant[]  @relation("EmergencyAccessUser")
   handoverNotes           HandoverNote[]
   inviteCodes             InviteCode[]
+  leaveRequestsReviewed   LeaveRequest[]          @relation("LeaveRequestReviewer")
   notificationPreferences NotificationPreference?
   notificationRecipients  NotificationRecipient[]
   sentNotifications       Notification[]          @relation("NotificationSender")
@@ -170,6 +171,7 @@ model Organization {
   dutyRoster           DutyRoster[]
   enterpriseAssets     EnterpriseAsset[]
   inviteCodes          InviteCode[]
+  leaveRequests        LeaveRequest[]
   hospital             Hospital?             @relation(fields: [hospitalId], references: [id])
   personShiftTemplates PersonShiftTemplate[]
   personnel            Personnel[]
@@ -412,6 +414,7 @@ model Personnel {
   calibrationsPerformed       CalibrationRecord[]           @relation("CalibrationPerformer")
   dutyRoster                  DutyRoster[]
   group                       PersonnelGroup?               @relation(fields: [groupId], references: [id])
+  leaveRequests               LeaveRequest[]
   organizations               Organization?                 @relation(fields: [organizationId], references: [id])
   unit                        Unit                          @relation(fields: [unitId], references: [id])
   personnelDateAvailabilities PersonnelDateAvailability[]
@@ -2342,6 +2345,48 @@ model PersonnelDateAvailability {
   @@index([date])
   @@index([personnelId, date])
   @@map("personnel_date_availability")
+}
+
+model LeaveRequest {
+  id             String             @id @default(uuid())
+  personnelId    String
+  organizationId String?
+  unitId         String?
+  type           LeaveRequestType
+  startDate      DateTime
+  endDate        DateTime
+  days           Int
+  reason         String?
+  status         LeaveRequestStatus @default(PENDING)
+  submittedAt    DateTime           @default(now())
+  reviewedById   String?
+  reviewedAt     DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  personnel      Personnel          @relation(fields: [personnelId], references: [id], onDelete: Cascade)
+  organization   Organization?      @relation(fields: [organizationId], references: [id])
+  reviewedBy     User?              @relation("LeaveRequestReviewer", fields: [reviewedById], references: [id])
+
+  @@index([organizationId, status])
+  @@index([personnelId])
+  @@index([unitId])
+  @@map("leave_requests")
+}
+
+enum LeaveRequestType {
+  ANNUAL
+  SICK
+  UNPAID
+  MATERNITY
+  PATERNITY
+  COMPASSIONATE
+}
+
+enum LeaveRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }
 
 enum UnitType {

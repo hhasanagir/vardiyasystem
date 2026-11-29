@@ -7,7 +7,7 @@ export const tenantContext = new AsyncLocalStorage<{ organizationId: string }>()
 const TENANT_MODELS = new Set([
   'Schedule', 'Assignment', 'Personnel', 'Device', 'Unit', 'ShiftTask',
   'HandoverNote', 'DeviceIncident', 'AttendanceRecord', 'SwapRequest',
-  'Notification', 'Training', 'Skill', 'Shifts', 'AssignmentSlot',
+  'Notification', 'Training', 'Skill', 'Shifts', 'AssignmentSlot', 'LeaveRequest',
 ]);
 
 const ORGANIZATION_ID_FIELD = 'organizationId';
@@ -87,7 +87,7 @@ export function createTenantMiddleware(): PrismaMiddleware {
       const rows: Record<string, unknown>[] = Array.isArray(args.data)
         ? args.data
         : args.data
-          ? [args.data as Record<string, unknown>]
+          ? [args.data]
           : [];
       args.data = rows.map((row) => ({
         ...row,

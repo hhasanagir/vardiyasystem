@@ -13,6 +13,7 @@ import { UnitsModule } from './modules/units/units.module';
 import { AuditLogModule } from './modules/audit-log/audit-log.module';
 import { HolidaysModule } from './modules/holidays/holidays.module';
 import { SwapRequestsModule } from './modules/swap-requests/swap-requests.module';
+import { LeaveRequestsModule } from './modules/leave-requests/leave-requests.module';
 import { DevicesModule } from './modules/devices/devices.module';
 import { WebsocketModule } from './modules/websocket/websocket.module';
 import { HealthModule } from './modules/health/health.module';
@@ -110,6 +111,7 @@ import { validationSchema } from './config/env.config';
     AuditLogModule,
     HolidaysModule,
     SwapRequestsModule,
+    LeaveRequestsModule,
     DevicesModule,
     WebsocketModule,
     HealthModule,

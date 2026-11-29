@@ -62,7 +62,7 @@ export class ScheduleStore {
     generating: false,
     generatingProgress: 0,
     publishing: false,
-    connectionState: 'disconnected',
+    connectionState: 'connecting',
     versionConflict: { active: false, localVersion: 0, serverVersion: 0, scheduleId: '' },
   });
 
@@ -295,7 +295,7 @@ export class ScheduleStore {
       generating: false,
       generatingProgress: 0,
       publishing: false,
-      connectionState: 'disconnected',
+      connectionState: 'connecting',
       versionConflict: { active: false, localVersion: 0, serverVersion: 0, scheduleId: '' },
     });
   }

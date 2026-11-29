@@ -104,15 +104,15 @@ import { ConflictViewComponent } from '../../components/conflict-view/conflict-v
         <div class="conflict-overlay">
           <div class="conflict-dialog">
             <div class="conflict-icon">!</div>
-            <h3>Surum Cakismasi</h3>
+            <h3>Sürüm Çakışması</h3>
             <p>Bu plan baska bir kullanici tarafindan guncellendi.</p>
             <div class="conflict-versions">
-              <span class="your-version">Surumunuz: v{{ store.versionConflict().localVersion }}</span>
+              <span class="your-version">Sürümünüz: v{{ store.versionConflict().localVersion }}</span>
               <span class="server-version">Sunucu: v{{ store.versionConflict().serverVersion }}</span>
             </div>
             <div class="conflict-actions">
-              <button class="btn-secondary" (click)="onResolveConflict('reload')">Sunucudan Yukle</button>
-              <button class="btn-secondary" (click)="onResolveConflict('compare')">Karsilastir</button>
+              <button class="btn-secondary" (click)="onResolveConflict('reload')">Sunucudan Yükle</button>
+              <button class="btn-secondary" (click)="onResolveConflict('compare')">Karşılaştır</button>
               <button class="btn-primary" (click)="onResolveConflict('keep')">Korumaya Devam Et</button>
             </div>
           </div>
@@ -123,7 +123,7 @@ import { ConflictViewComponent } from '../../components/conflict-view/conflict-v
       @if (offlineGuard.isOffline() && store.schedule()) {
         <div class="offline-banner" role="alert">
           <span class="offline-icon">!</span>
-          <span>Cevrimdisi: Publish, Approve ve Rollback islemleri su an calistirilamaz.</span>
+          <span>Çevrimdışı: Yayınlama, onaylama ve geri alma işlemleri şu an çalıştırılamaz.</span>
         </div>
       }
 
@@ -146,7 +146,7 @@ import { ConflictViewComponent } from '../../components/conflict-view/conflict-v
           } @else if (store.generating()) {
             <div class="workspace-loading">
               <div class="spinner"></div>
-              <span>Vardiya plani uretiliyor...</span>
+              <span>Vardiya planı üretiliyor...</span>
               @if (store.generatingProgress() > 0) {
                 <div class="progress-text">{{ store.generatingProgress() }}%</div>
               }
@@ -382,10 +382,10 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
   readonly isMobile = signal(false);
 
   readonly tabs = computed(() => [
-    { id: 'conflicts' as ScheduleTab, label: 'Cakismalar', badge: () => this.store.conflicts().length || null, badgeClass: () => 'badge-error' },
-    { id: 'validation' as ScheduleTab, label: 'Dogrulama', badge: () => this.store.hardViolationCount() > 0 ? this.store.hardViolationCount() : null, badgeClass: () => 'badge-error' },
+    { id: 'conflicts' as ScheduleTab, label: 'Çakışmalar', badge: () => this.store.conflicts().length || null, badgeClass: () => 'badge-error' },
+    { id: 'validation' as ScheduleTab, label: 'Doğrulama', badge: () => this.store.hardViolationCount() > 0 ? this.store.hardViolationCount() : null, badgeClass: () => 'badge-error' },
     { id: 'fairness' as ScheduleTab, label: 'Adalet', badge: () => null, badgeClass: () => '' },
-    { id: 'versions' as ScheduleTab, label: 'Surumler', badge: () => null, badgeClass: () => '' },
+    { id: 'versions' as ScheduleTab, label: 'Sürümler', badge: () => null, badgeClass: () => '' },
     { id: 'approval' as ScheduleTab, label: 'Onay', badge: () => null, badgeClass: () => '' },
   ]);
 
@@ -404,8 +404,12 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
         const year = Number(params.get('year'));
         const month = Number(params.get('month'));
         if (unitId && year && month) {
+          this.store.setConnectionState(navigator.onLine ? 'connecting' : 'disconnected');
           return this.api.list({ unitId, year, month }).pipe(
             tap(schedules => {
+              // A successful HTTP response means the API is reachable even when
+              // there is no schedule for this unit/month yet.
+              this.store.setConnectionState('connected');
               if (schedules.length > 0) {
                 this.store.loadSchedule(schedules[0]);
                 this.realtime.subscribe(schedules[0].id);
@@ -413,7 +417,9 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
               }
             }),
             catchError(err => {
-              this.store.setError('Plan yuklenemedi');
+              const networkFailure = err?.statusCode === 0 || !navigator.onLine;
+              this.store.setConnectionState(networkFailure ? 'disconnected' : 'connected');
+              this.store.setError('Plan yüklenemedi');
               return of(null);
             }),
           );
@@ -464,7 +470,7 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
     const id = this.store.scheduleId();
     if (id) {
       this.cmdService.validate(id).pipe(
-        tap(() => this.notification.success('Dogrulama', 'Plan dogrulandı')),
+        tap(() => this.notification.success('Doğrulama', 'Plan doğrulandı')),
         catchError(err => { this.handleError(err, 'validate'); return of(null); }),
       ).subscribe();
     }
@@ -474,7 +480,7 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
     const id = this.store.scheduleId();
     if (id) {
       this.cmdService.submitForReview(id).pipe(
-        tap(() => this.notification.success('Inceleme', 'Plan incelemeye gonderildi')),
+        tap(() => this.notification.success('İnceleme', 'Plan incelemeye gönderildi')),
         catchError(err => { this.handleError(err, 'submitForReview'); return of(null); }),
       ).subscribe();
     }
@@ -497,7 +503,7 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
 
   onPublish(): void {
     if (!this.offlineGuard.canExecute('publish')) {
-      this.notification.warning('Cevrimdisi', 'Publish islemi cevrimdisi calistirilamaz');
+      this.notification.warning('Çevrimdışı', 'Yayınlama işlemi çevrimdışı çalıştırılamaz');
       return;
     }
     this.publishDialog.openDialog();
@@ -508,7 +514,7 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
     if (id) {
       this.cmdService.publish(id).pipe(
         tap(() => {
-          this.notification.success('Yayin', 'Plan yayinlandi');
+          this.notification.success('Yayın', 'Plan yayınlandı');
           this.publishDialog.reset();
         }),
         catchError(err => { this.handleError(err, 'publish'); this.publishDialog.reset(); return of(null); }),
@@ -531,10 +537,10 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
   onRollback(targetVersion: number): void {
     const id = this.store.scheduleId();
     if (!this.offlineGuard.canExecute('rollback')) {
-      this.notification.warning('Cevrimdisi', 'Rollback islemi cevrimdisi calistirilamaz');
+      this.notification.warning('Çevrimdışı', 'Geri alma işlemi çevrimdışı çalıştırılamaz');
       return;
     }
-    if (id) this.cmdService.rollback(id, targetVersion, 'Geri alindi').subscribe();
+    if (id) this.cmdService.rollback(id, targetVersion, 'Geri alındı').subscribe();
   }
 
   onRefresh(): void {

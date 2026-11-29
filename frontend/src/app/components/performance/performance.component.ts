@@ -15,7 +15,7 @@ interface OverviewUnit {
 }
 
 interface OverviewResponse {
-  period: string;
+  period: string | { month?: number; year?: number };
   totalPersonnel: number;
   totalShifts: number;
   monthlyOvertime: number;
@@ -457,8 +457,8 @@ export class PerformanceComponent implements OnInit, OnDestroy {
   protected readonly loadError = signal<string | null>(null);
 
   protected readonly periodLabel = computed(() => {
-    const p = this.overview()?.period;
-    return p ? `Dönem: ${p}` : 'Metrik yüklenmedi';
+    const period = this.formatPeriod(this.overview()?.period);
+    return period ? `Dönem: ${period}` : 'Metrik yüklenmedi';
   });
 
   protected readonly avgCoverage = computed(() => {
@@ -496,6 +496,16 @@ export class PerformanceComponent implements OnInit, OnDestroy {
         this.metrics.set([]);
       }
     });
+  }
+
+  private formatPeriod(period: OverviewResponse['period'] | undefined): string {
+    if (!period) return '';
+    if (typeof period === 'string') return period;
+    const { month, year } = period;
+    if (!year) return '';
+    if (!month || month < 1 || month > 12) return String(year);
+    return new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric' })
+      .format(new Date(year, month - 1, 1));
   }
 
   private toOverview(raw: any): OverviewResponse {
