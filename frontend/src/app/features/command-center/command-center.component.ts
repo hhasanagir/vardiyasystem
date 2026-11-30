@@ -27,9 +27,9 @@ interface SnapshotData {
       <header class="cmd-header">
         <div class="header-left">
           <h1>Radyoloji Komuta Merkezi</h1>
-          <span class="live-badge">
+          <span class="live-badge" [class.connecting]="footerStatus().css === 'connecting'" [class.error]="footerStatus().css === 'error'" [class.offline]="footerStatus().css === 'offline'">
             <span class="live-dot"></span>
-            <span class="live-text">CANLI</span>
+            <span class="live-text">{{ liveBadgeLabel() }}</span>
           </span>
         </div>
         <div class="header-center">
@@ -171,7 +171,7 @@ interface SnapshotData {
       }
 
       <footer class="cmd-footer">
-        <span class="footer-status online">&#x25CF; Sistem Çevrimiçi</span>
+        <span class="footer-status" [class.online]="footerStatus().css === 'online'" [class.connecting]="footerStatus().css === 'connecting'" [class.error]="footerStatus().css === 'error'" [class.offline]="footerStatus().css === 'offline'">&#x25CF; {{ footerStatus().label }}</span>
         <span class="footer-refresh">Otomatik yenileme: {{ autoRefreshInterval }}s</span>
       </footer>
     </div>
@@ -186,8 +186,14 @@ interface SnapshotData {
     .header-left { display: flex; align-items: center; gap: 12px; }
     .header-left h1 { font-size: 16px; font-weight: 700; margin: 0; color: #f1f5f9; letter-spacing: 0.3px; }
     .live-badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: 20px; background: rgba(34,197,94,0.15); border: 1px solid rgba(34,197,94,0.3); }
+    .live-badge.connecting { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.3); }
+    .live-badge.error, .live-badge.offline { background: rgba(100,116,139,0.12); border-color: rgba(100,116,139,0.3); }
     .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px rgba(34,197,94,0.6); animation: pulse 1.5s infinite; }
+    .live-badge.connecting .live-dot { background: #f59e0b; box-shadow: 0 0 8px rgba(245,158,11,0.6); }
+    .live-badge.error .live-dot, .live-badge.offline .live-dot { background: #64748b; box-shadow: none; animation: none; }
     .live-text { font-size: 10px; font-weight: 700; color: #4ade80; letter-spacing: 0.8px; text-transform: uppercase; }
+    .live-badge.connecting .live-text { color: #fbbf24; }
+    .live-badge.error .live-text, .live-badge.offline .live-text { color: #94a3b8; }
     .header-center { display: flex; align-items: center; gap: 16px; }
     .header-time { font-size: 22px; font-weight: 700; color: #f8fafc; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
     .header-date { font-size: 12px; color: #94a3b8; }
@@ -251,6 +257,9 @@ interface SnapshotData {
 
     .cmd-footer { display: flex; justify-content: space-between; align-items: center; padding: 8px 24px; background: rgba(13,19,32,0.8); border-top: 1px solid rgba(255,255,255,0.04); flex-shrink: 0; font-size: 10px; color: #475569; }
     .footer-status.online { color: #22c55e; }
+    .footer-status.connecting { color: #f59e0b; }
+    .footer-status.error { color: #f87171; }
+    .footer-status.offline { color: #64748b; }
     .footer-refresh { color: #64748b; }
 
     .staff-widget { border-left: 3px solid #3b82f6; }
@@ -281,6 +290,18 @@ export class CommandCenterComponent implements OnInit, OnDestroy {
   protected orgName = signal('');
 
   protected readonly autoRefreshInterval = 15;
+
+  protected readonly footerStatus = computed(() => {
+    if (this.error()) return { css: 'error', label: 'Snapshot alınamadı' };
+    if (this.data()) return { css: 'online', label: 'Sistem Çevrimiçi' };
+    if (this.loading()) return { css: 'connecting', label: 'Bağlanıyor' };
+    return { css: 'offline', label: 'Kurum kapsamı yok' };
+  });
+
+  protected readonly liveBadgeLabel = computed(() => {
+    const css = this.footerStatus().css;
+    return css === 'online' ? 'CANLI' : css === 'connecting' ? 'BAĞLANIYOR' : 'VERİ YOK';
+  });
 
   protected staffPercent = computed(() => {
     const d = this.data();

@@ -26,7 +26,14 @@ export class ScheduleRealtimeService implements OnDestroy {
 
     this.currentScheduleId = scheduleId;
     this.store.setConnectionState('connecting');
+    this.ws.connect();
     this.ws.subscribeSchedule(scheduleId);
+
+    // WebSocket state must not masquerade as "offline": Socket.IO reconnects
+    // and the REST API may be healthy while the socket is briefly down.
+    this.ws.isConnected$.pipe(takeUntil(this.destroy$)).subscribe(connected => {
+      this.store.setConnectionState(connected ? 'connected' : 'connecting');
+    });
 
     this.ws.on<{ scheduleId: string; users: PresenceUser[] }>('presence:update').pipe(
       takeUntil(this.destroy$),
@@ -51,8 +58,6 @@ export class ScheduleRealtimeService implements OnDestroy {
         this.store.triggerVersionConflict(data.localVersion, data.serverVersion, scheduleId);
       }
     });
-
-    this.store.setConnectionState('connected');
   }
 
   unsubscribe(): void {
@@ -60,7 +65,7 @@ export class ScheduleRealtimeService implements OnDestroy {
       this.ws.unsubscribeSchedule(this.currentScheduleId);
       this.currentScheduleId = null;
       this._presenceUsers.set([]);
-      this.store.setConnectionState('disconnected');
+      this.store.setConnectionState(navigator.onLine ? 'connected' : 'disconnected');
     }
   }
 

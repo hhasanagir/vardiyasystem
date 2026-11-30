@@ -58,10 +58,15 @@ export class ReportsComponent implements OnInit, OnDestroy {
   totalSummary = computed(() => {
     const a = this.analytics();
     if (a) {
+      // Backend analytics.totalShifts is the number of ASSIGNED shifts and
+      // analytics.emptyShifts (missingShifts) is the number of UNASSIGNED
+      // slots. Total slots therefore is their sum, never their difference.
+      const filled = a.totalShifts || 0;
+      const empty = a.emptyShifts || 0;
       return {
-        totalShifts: a.totalShifts || 0,
-        filledShifts: (a.totalShifts || 0) - (a.emptyShifts || 0),
-        emptyShifts: a.emptyShifts || 0,
+        totalShifts: filled + empty,
+        filledShifts: filled,
+        emptyShifts: empty,
         coverage: a.coveragePercent || 0,
       };
     }
@@ -121,7 +126,7 @@ export class ReportsComponent implements OnInit, OnDestroy {
         });
         this.unitStats.set(units);
 
-        this.deriveDailyStats(schedules?.schedules || [], analytics);
+        this.deriveDailyStats(schedules?.schedules || []);
       },
       error: () => {
         this.messageService.add({ severity: 'error', summary: 'Hata', detail: 'Rapor verileri yüklenemedi' });
@@ -129,7 +134,7 @@ export class ReportsComponent implements OnInit, OnDestroy {
     });
   }
 
-  private deriveDailyStats(schedules: any[], analytics: ScheduleAnalytics) {
+  private deriveDailyStats(schedules: any[]) {
     const month = this.selectedMonth();
     const year = month.getFullYear();
     const monthIndex = month.getMonth();
@@ -153,13 +158,25 @@ export class ReportsComponent implements OnInit, OnDestroy {
       });
     }
 
+    const slotsByDate = new Map<string, { total: number; mr: number; bt: number }>();
     for (const schedule of schedules) {
       const unitKey = schedule.unit || schedule.unitId || '';
+      // Mirrors the backend analytics rule: each active device yields two
+      // slots per day. This keeps the daily table consistent with the overview
+      // totals instead of inventing an average from assigned shifts.
+      const slotsPerDay = Math.max(1, schedule.devices?.length || 1) * 2;
+      for (const d of daily) {
+        const slots = slotsByDate.get(d.date) ?? { total: 0, mr: 0, bt: 0 };
+        slots.total += slotsPerDay;
+        if (unitKey === 'mr') slots.mr += slotsPerDay;
+        if (unitKey === 'bt') slots.bt += slotsPerDay;
+        slotsByDate.set(d.date, slots);
+      }
+
       if (unitKey !== 'mr' && unitKey !== 'bt') continue;
       for (const a of schedule.assignments || []) {
         const dayIdx = daily.findIndex(d => d.date === a.date);
         if (dayIdx === -1) continue;
-        daily[dayIdx].totalShifts += 1;
         daily[dayIdx].filledShifts += 1;
         if (unitKey === 'mr') daily[dayIdx].mrFilled += 1;
         if (unitKey === 'bt') daily[dayIdx].btFilled += 1;
@@ -167,9 +184,11 @@ export class ReportsComponent implements OnInit, OnDestroy {
     }
 
     for (const d of daily) {
-      const assumedTotal = (daily.length > 0 ? Math.round(analytics.totalShifts / daily.length) : 8) * 2;
-      d.totalShifts = Math.max(d.totalShifts, d.filledShifts);
+      const slots = slotsByDate.get(d.date);
+      d.totalShifts = Math.max(d.filledShifts, slots?.total ?? d.filledShifts);
       d.emptyShifts = d.totalShifts - d.filledShifts;
+      d.mrEmpty = Math.max(0, (slots?.mr ?? d.mrFilled) - d.mrFilled);
+      d.btEmpty = Math.max(0, (slots?.bt ?? d.btFilled) - d.btFilled);
       d.coveragePercent = d.totalShifts > 0 ? Math.round((d.filledShifts / d.totalShifts) * 100) : 0;
     }
 

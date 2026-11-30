@@ -711,7 +711,11 @@ export class LeaveManagementComponent implements OnInit, OnDestroy {
   }
 
   rejectRequest(request: LeaveRequest) {
-    this.requests.update(list => list.map(r => r.id === request.id ? { ...r, status: 'REJECTED' as const, reviewedBy: this.auth.user()?.name, reviewedAt: new Date().toISOString() } : r));
+    this.api.put(`/leave-requests/${request.id}`, { status: 'REJECTED' }).pipe(takeUntil(this.destroy$)).subscribe({
+      next: () => {
+        this.requests.update(list => list.map(r => r.id === request.id ? { ...r, status: 'REJECTED' as const, reviewedBy: this.auth.user()?.name, reviewedAt: new Date().toISOString() } : r));
+      },
+    });
   }
 
   closeModal() {

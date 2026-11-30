@@ -1,4 +1,4 @@
-import { Component, signal, computed, inject, ChangeDetectionStrategy, OnInit, OnDestroy, effect } from '@angular/core';
+import { Component, signal, computed, inject, ChangeDetectionStrategy, OnDestroy, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -153,7 +153,7 @@ interface KpiCategory {
   `],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class KpiOverviewComponent implements OnInit, OnDestroy {
+export class KpiOverviewComponent implements OnDestroy {
   private router = inject(Router);
   private api = inject(ApiService);
   private destroy$ = new Subject<void>();
@@ -179,8 +179,7 @@ export class KpiOverviewComponent implements OnInit, OnDestroy {
 
   protected readonly categories = signal<KpiCategory[]>([]);
 
-  ngOnInit(): void {
-    this.loadKpis();
+  constructor() {
     effect(() => {
       this.selectedPeriod();
       queueMicrotask(() => this.loadKpis());

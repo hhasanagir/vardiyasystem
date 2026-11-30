@@ -173,7 +173,9 @@ export class ApiService {
       return throwError(() => apiError);
     }
 
-    console.error('API Error:', apiError);
+    // Keep the normalized error in state and surface it through the caller's
+    // onError/UI path. Avoid a global console.error: 4xx responses are normal
+    // application outcomes and flooding the console hides real runtime errors.
     return throwError(() => apiError);
   }
 

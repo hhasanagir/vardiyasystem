@@ -53,8 +53,8 @@ export class NotificationCenterService implements OnDestroy {
     }).subscribe({
       next: (res) => {
         this.notifications.set(res.data ?? []);
-        this.total.set(res.meta?.total ?? 0);
-        this.totalPages.set(res.meta?.totalPages ?? 0);
+        this.total.set(res.total ?? 0);
+        this.totalPages.set(res.totalPages ?? 0);
         this.loading.set(false);
       },
       error: (err) => {

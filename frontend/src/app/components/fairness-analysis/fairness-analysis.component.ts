@@ -1,16 +1,19 @@
-import { Component, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, signal, computed, ChangeDetectionStrategy, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Subject, forkJoin, of } from 'rxjs';
+import { catchError, takeUntil } from 'rxjs/operators';
 import { ApiService } from '../../services/api.service';
+import { ScheduleService } from '../../services/schedule.service';
 
 interface PersonnelFairness {
   id: string;
   name: string;
   unit: string;
   nightShifts: number;
-  weekendShifts: number;
+  weekendShifts: number | null;
   totalHours: number;
-  avgFatigue: number;
+  avgFatigue: number | null;
   fairnessScore: number;
   deviation: number;
 }
@@ -38,6 +41,13 @@ interface PersonnelFairness {
           </select>
         </div>
       </header>
+
+      @if (loading()) {
+        <div class="fairness-note">Gerçek vardiya yükü verileri yükleniyor...</div>
+      }
+      @if (loadError()) {
+        <div class="fairness-note error">{{ loadError() }}</div>
+      }
 
       <div class="fairness-overview">
         <div class="overview-card main">
@@ -138,14 +148,18 @@ interface PersonnelFairness {
                 </td>
                 <td><span class="unit-badge" [class]="person.unit">{{ getUnitLabel(person.unit) }}</span></td>
                 <td>{{ person.nightShifts }}</td>
-                <td>{{ person.weekendShifts }}</td>
+                <td>{{ person.weekendShifts ?? '—' }}</td>
                 <td>{{ person.totalHours }}s</td>
                 <td>
                   <div class="fatigue-cell">
-                    <div class="fatigue-bar">
-                      <div class="fatigue-fill" [style.width.%]="person.avgFatigue" [class.high]="person.avgFatigue > 70"></div>
-                    </div>
-                    <span>{{ person.avgFatigue }}%</span>
+                    @if (person.avgFatigue !== null) {
+                      <div class="fatigue-bar">
+                        <div class="fatigue-fill" [style.width.%]="person.avgFatigue" [class.high]="person.avgFatigue > 70"></div>
+                      </div>
+                      <span>{{ person.avgFatigue }}%</span>
+                    } @else {
+                      <span>—</span>
+                    }
                   </div>
                 </td>
                 <td>
@@ -189,6 +203,16 @@ interface PersonnelFairness {
       color: #64748b;
       margin: 0.25rem 0 0;
     }
+
+    .fairness-note {
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid rgba(71, 85, 105, 0.2);
+      color: #94a3b8;
+      font-size: 0.875rem;
+    }
+    .fairness-note.error { border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
 
     .unit-filter {
       padding: 10px 16px;
@@ -461,22 +485,85 @@ interface PersonnelFairness {
     .score-badge.critical, .deviation-badge.critical { background: rgba(248, 113, 113, 0.15); color: #f87171; }
   `]
 })
-export class FairnessAnalysisComponent {
+export class FairnessAnalysisComponent implements OnInit, OnDestroy {
   private api = inject(ApiService);
+  private scheduleApi = inject(ScheduleService);
+  private destroy$ = new Subject<void>();
 
   selectedUnit = 'all';
   Math = Math;
 
-  personnel = signal<PersonnelFairness[]>([
-    { id: '1', name: 'Ahmet Yılmaz', unit: 'mr', nightShifts: 12, weekendShifts: 8, totalHours: 1680, avgFatigue: 45, fairnessScore: 92, deviation: 5 },
-    { id: '2', name: 'Ayşe Demir', unit: 'mr', nightShifts: 8, weekendShifts: 6, totalHours: 1580, avgFatigue: 38, fairnessScore: 95, deviation: -2 },
-    { id: '3', name: 'Mehmet Kaya', unit: 'bt', nightShifts: 15, weekendShifts: 10, totalHours: 1820, avgFatigue: 72, fairnessScore: 68, deviation: 18 },
-    { id: '4', name: 'Fatma Şahin', unit: 'bt', nightShifts: 10, weekendShifts: 7, totalHours: 1620, avgFatigue: 52, fairnessScore: 88, deviation: 0 },
-    { id: '5', name: 'Ali Öztürk', unit: 'rontgen', nightShifts: 6, weekendShifts: 4, totalHours: 1480, avgFatigue: 35, fairnessScore: 96, deviation: -8 },
-    { id: '6', name: 'Zeynep Arslan', unit: 'nukleer', nightShifts: 9, weekendShifts: 5, totalHours: 1550, avgFatigue: 48, fairnessScore: 90, deviation: 2 },
-    { id: '7', name: 'Burak Kaya', unit: 'onkoloji', nightShifts: 11, weekendShifts: 8, totalHours: 1700, avgFatigue: 65, fairnessScore: 78, deviation: 12 },
-    { id: '8', name: 'Elif Yıldırım', unit: 'rontgen', nightShifts: 7, weekendShifts: 9, totalHours: 1600, avgFatigue: 42, fairnessScore: 91, deviation: -1 },
-  ]);
+  readonly loading = signal(false);
+  readonly loadError = signal<string | null>(null);
+  readonly personnel = signal<PersonnelFairness[]>([]);
+
+  ngOnInit(): void {
+    this.load();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  private load(): void {
+    this.loading.set(true);
+    this.loadError.set(null);
+
+    forkJoin({
+      workload: this.scheduleApi.getAnalyticsWorkload().pipe(catchError(() => of([]))),
+      personnel: this.api.get<any[]>('/personnel').pipe(catchError(() => of([]))),
+      units: this.api.get<any[]>('/units').pipe(catchError(() => of([]))),
+    }).pipe(takeUntil(this.destroy$)).subscribe({
+      next: ({ workload, personnel, units }) => {
+        this.personnel.set(this.mapPersonnel(workload, personnel, units));
+        this.loading.set(false);
+        if (!Array.isArray(workload) || workload.length === 0) {
+          this.loadError.set('Analitik servisinden personel vardiya yükü verisi alınamadı.');
+        }
+      },
+      error: () => {
+        this.loading.set(false);
+        this.loadError.set('Adalet analizi verileri yüklenemedi.');
+        this.personnel.set([]);
+      },
+    });
+  }
+
+  private mapPersonnel(workload: any[], personnel: any[], units: any[]): PersonnelFairness[] {
+    const rows = Array.isArray(workload) ? workload : [];
+    const personnelById = new Map<string, any>(
+      (Array.isArray(personnel) ? personnel : []).map(p => [p.id, p]),
+    );
+    const unitLabels = new Map<string, string>(
+      (Array.isArray(units) ? units : []).map(u => [u.id, u.code || u.name || u.id]),
+    );
+    const avgShifts = rows.length
+      ? rows.reduce((sum, r) => sum + (Number(r?.totalShifts) || 0), 0) / rows.length
+      : 0;
+
+    return rows.map(r => {
+      const person = personnelById.get(r?.personnelId);
+      const totalShifts = Number(r?.totalShifts) || 0;
+      const deviation = avgShifts > 0 ? Math.round(((totalShifts - avgShifts) / avgShifts) * 100) : 0;
+      const unit = person
+        ? (unitLabels.get(person.unitId) || person.unitId || '')
+        : (r?.role || '');
+      return {
+        id: r?.personnelId || '',
+        name: r?.personnelName || person?.name || r?.personnelId || '',
+        unit,
+        nightShifts: Number(r?.nightShifts) || 0,
+        // Backend workload has no weekend-shift or fatigue fields. Showing a
+        // fabricated number here would be misleading, so leave them unknown.
+        weekendShifts: null,
+        avgFatigue: null,
+        totalHours: Number(r?.totalHours) || 0,
+        fairnessScore: Math.max(0, Math.min(100, 100 - Math.abs(deviation))),
+        deviation,
+      };
+    });
+  }
 
   filteredPersonnel = computed(() => {
     const unit = this.selectedUnit;
@@ -484,9 +571,19 @@ export class FairnessAnalysisComponent {
     return this.personnel().filter(p => p.unit === unit);
   });
 
-  overallScore = computed(() => Math.round(this.personnel().reduce((sum, p) => sum + p.fairnessScore, 0) / this.personnel().length));
-  avgNightShifts = computed(() => Math.round(this.personnel().reduce((sum, p) => sum + p.nightShifts, 0) / this.personnel().length));
-  avgWeekendShifts = computed(() => Math.round(this.personnel().reduce((sum, p) => sum + p.weekendShifts, 0) / this.personnel().length));
+  overallScore = computed(() => {
+    const list = this.personnel();
+    return list.length
+      ? Math.round(list.reduce((sum, p) => sum + p.fairnessScore, 0) / list.length)
+      : 0;
+  });
+  avgNightShifts = computed(() => {
+    const list = this.personnel();
+    return list.length
+      ? Math.round(list.reduce((sum, p) => sum + p.nightShifts, 0) / list.length)
+      : 0;
+  });
+  avgWeekendShifts = computed(() => '—');
 
   distributionData = computed(() => {
     return this.personnel()

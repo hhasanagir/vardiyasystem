@@ -54,7 +54,7 @@ export class ViewSwitcherComponent {
     { id: 'grid' as ViewMode, label: 'Tablo', icon: '\u25A6' },
     { id: 'personnel' as ViewMode, label: 'Personel', icon: '\u263A' },
     { id: 'device' as ViewMode, label: 'Cihaz', icon: '\u2699' },
-    { id: 'conflicts' as ViewMode, label: 'Cakismalar', icon: '\u26A0' },
+    { id: 'conflicts' as ViewMode, label: 'Çakışmalar', icon: '\u26A0' },
   ];
 
   onSelect(view: ViewMode): void {

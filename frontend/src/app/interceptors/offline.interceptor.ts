@@ -4,7 +4,10 @@ import { catchError, throwError } from 'rxjs';
 import { OfflineGuard } from '../features/scheduling/services/offline-guard';
 
 function isNetworkError(error: HttpErrorResponse): boolean {
-  return error.status === 0 || error.error instanceof ErrorEvent || error.message.includes('Http failure response for');
+  // Only status 0 (no HTTP response) or a client-side ErrorEvent is a network
+  // failure. 4xx/5xx responses are real server responses and must keep their
+  // original status/message instead of being relabelled as "offline".
+  return error.status === 0 || error.error instanceof ErrorEvent;
 }
 
 /**
