@@ -1,4 +1,4 @@
-import { Component, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnDestroy, ChangeDetectionStrategy, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -35,10 +35,10 @@ import { takeUntil } from 'rxjs/operators';
             <label for="organization">Kurum Adı</label>
             <input pInputText id="organization" [(ngModel)]="organizationName" placeholder="Kurum adı" />
           </div>
-          @if (error) {
-            <div class="error-message">{{ error }}</div>
+          @if (error()) {
+            <div class="error-message">{{ error() }}</div>
           }
-          <p-button label="Kayıt Ol" (onClick)="register()" [loading]="loading" styleClass="w-full"></p-button>
+          <p-button label="Kayıt Ol" (onClick)="register()" [loading]="loading()" styleClass="w-full"></p-button>
           <p-button label="Giriş Sayfasına Dön" (onClick)="goToLogin()" [outlined]="true" styleClass="w-full"></p-button>
         </div>
       </p-card>
@@ -66,15 +66,15 @@ export class RegisterComponent implements OnDestroy {
   email = '';
   password = '';
   organizationName = '';
-  loading = false;
-  error = '';
+  readonly loading = signal(false);
+  readonly error = signal('');
   private destroy$ = new Subject<void>();
-
-  constructor(private authService: AuthService, private router: Router) {}
+  private authService = inject(AuthService);
+  private router = inject(Router);
 
   register(): void {
-    this.loading = true;
-    this.error = '';
+    this.loading.set(true);
+    this.error.set('');
 
     this.authService.register({
       name: this.name,
@@ -83,11 +83,12 @@ export class RegisterComponent implements OnDestroy {
       organizationName: this.organizationName
     }).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
+        this.loading.set(false);
         this.router.navigate(['/app/dashboard']);
       },
       error: (err) => {
-        this.error = 'Kayıt başarısız. Lütfen bilgilerinizi kontrol edin.';
-        this.loading = false;
+        this.error.set('Kayıt başarısız. Lütfen bilgilerinizi kontrol edin.');
+        this.loading.set(false);
       }
     });
   }
