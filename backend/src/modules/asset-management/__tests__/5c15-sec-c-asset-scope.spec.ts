@@ -21,7 +21,7 @@ import {
 describe('Phase 5C.15 — C: asset-management scope', () => {
   let service: AssetManagementService;
   let prisma: any;
-  const unitScope = { canAccessUnit: vi.fn(), resolveScope: vi.fn() };
+  const unitScope = { canAccessUnit: vi.fn(), resolveScope: vi.fn(), isExplicitGlobalSystemAdmin: vi.fn() };
 
   beforeEach(() => {
     prisma = {
@@ -38,6 +38,7 @@ describe('Phase 5C.15 — C: asset-management scope', () => {
     };
     vi.resetAllMocks();
     unitScope.canAccessUnit.mockResolvedValue(true);
+    unitScope.isExplicitGlobalSystemAdmin.mockReturnValue(false);
     service = new AssetManagementService(
       prisma as unknown as PrismaService,
       unitScope as unknown as UnitScopeService,
@@ -47,6 +48,8 @@ describe('Phase 5C.15 — C: asset-management scope', () => {
   const supervisor = { role: 'supervisor', organizationId: 'org-A' };
   const fieldSupervisor = { role: 'field_supervisor', organizationId: 'org-A', unitId: 'unit-1' };
   const otherOrg = { role: 'supervisor', organizationId: 'org-B' };
+  const nullOrgAdmin = { role: 'system_admin', organizationId: null };
+  const nullOrgSupervisor = { role: 'supervisor', organizationId: null };
 
   describe('findAll', () => {
     it('filters by the caller organization (supervisor)', async () => {
@@ -67,6 +70,26 @@ describe('Phase 5C.15 — C: asset-management scope', () => {
 
       const callWhere = prisma.enterpriseAsset.findMany.mock.calls[0][0].where;
       expect(callWhere.AND).toContainEqual({ unitId: 'unit-1' });
+    });
+
+    it('lists across tenants for a NULL-org platform system admin (no scope filter)', async () => {
+      prisma.enterpriseAsset.findMany.mockResolvedValue([]);
+      unitScope.resolveScope.mockResolvedValue({ strictUnitId: null, organizationId: null, role: 'system_admin' });
+      unitScope.isExplicitGlobalSystemAdmin.mockReturnValue(true);
+
+      await service.findAll({}, nullOrgAdmin);
+
+      const callWhere = prisma.enterpriseAsset.findMany.mock.calls[0][0].where;
+      expect(callWhere.AND).toBeUndefined();
+      expect(callWhere).not.toHaveProperty('organizationId');
+    });
+
+    it('still denies a NULL-org non-admin user (403)', async () => {
+      unitScope.resolveScope.mockResolvedValue({ strictUnitId: null, organizationId: null, role: 'supervisor' });
+      unitScope.isExplicitGlobalSystemAdmin.mockReturnValue(false);
+
+      await expect(service.findAll({}, nullOrgSupervisor)).rejects.toThrow(ForbiddenException);
+      expect(prisma.enterpriseAsset.findMany).not.toHaveBeenCalled();
     });
   });
 
