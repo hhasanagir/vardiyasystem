@@ -502,14 +502,11 @@ export class OnboardingComponent implements OnInit {
 
   startDemo() {
     this.currentStep.set('generate');
-    this.onboarding.getFairnessScore().subscribe({
-      next: (analytics) => {
-        this.fairnessScore.set(analytics.fairnessScore);
-        this.currentStep.set('interact');
-      },
-      error: () => {
-        this.currentStep.set('interact');
-      }
+    // Onboarding is guest-only; the demo preview must not call authenticated
+    // analytics (which caused a 401 and force-logout before reaching step 2).
+    this.onboarding.getDemoFairnessScore().subscribe((score) => {
+      this.fairnessScore.set(score);
+      this.currentStep.set('interact');
     });
   }
 
@@ -522,12 +519,13 @@ export class OnboardingComponent implements OnInit {
 
   skipToApp() {
     this.onboarding.completeAndStart();
-    this.router.navigate(['/dashboard']);
+    // Guest onboarding has no authenticated session; go to login directly
+    // instead of relying on the non-existent top-level /dashboard wildcard.
+    this.router.navigate(['/login']);
   }
 
   finishOnboarding() {
-    this.onboarding.completeAndStart();
-    this.router.navigate(['/dashboard']);
+    this.skipToApp();
   }
 
   clearDemo() {

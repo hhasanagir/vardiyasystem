@@ -1,15 +1,15 @@
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
-import { ScheduleService, ScheduleAnalytics } from './schedule.service';
+import { Observable, of } from 'rxjs';
 
 export type OnboardingStep = 'welcome' | 'demo' | 'generate' | 'interact' | 'scenario' | 'insights' | 'cta';
 
+/** Static score used by the guest demo preview; never presented as live analytics. */
+export const ONBOARDING_DEMO_FAIRNESS_SCORE = 85;
+
 @Injectable({ providedIn: 'root' })
 export class OnboardingService {
-  constructor(private scheduleService: ScheduleService) {}
-
-  getFairnessScore(startDate?: string, endDate?: string): Observable<ScheduleAnalytics> {
-    return this.scheduleService.getAnalytics(startDate, endDate);
+  getDemoFairnessScore(): Observable<number> {
+    return of(ONBOARDING_DEMO_FAIRNESS_SCORE);
   }
 
   completeAndStart(): void {
