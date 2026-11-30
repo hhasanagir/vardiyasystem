@@ -416,7 +416,7 @@ jobs:
           E2E_API_URL: http://127.0.0.1:3000
       - name: Upload Playwright report
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: e2e/playwright-report
