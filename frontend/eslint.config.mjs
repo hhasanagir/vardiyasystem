@@ -7,7 +7,8 @@ import angularTemplateParser from '@angular-eslint/template-parser';
 
 export default [
   {
-    ignores: ['dist/', '.angular/', 'node_modules/'],
+    // Native platform folders contain generated Capacitor build output.
+    ignores: ['dist/', '.angular/', 'node_modules/', 'android/', 'ios/'],
   },
   {
     files: ['src/**/*.ts'],
