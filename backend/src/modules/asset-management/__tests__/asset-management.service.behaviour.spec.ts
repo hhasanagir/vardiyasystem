@@ -47,6 +47,7 @@ describe('AssetManagementService behaviour (coverage wave 2)', () => {
     unitScope = {
       canAccessUnit: vi.fn().mockResolvedValue(true),
       resolveScope: vi.fn().mockResolvedValue({ strictUnitId: null, organizationId: 'org-A' }),
+      isExplicitGlobalSystemAdmin: vi.fn().mockReturnValue(false),
     };
     service = new AssetManagementService(prisma, unitScope);
   });

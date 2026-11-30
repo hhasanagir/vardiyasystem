@@ -84,7 +84,7 @@ export class UnitScopeService {
    * with a NULL organization is treated the same way. This is the ONLY
    * unresolved-tenant exception to the fail-closed rule.
    */
-  private isExplicitGlobalSystemAdmin(user: ScopeUser): boolean {
+  isExplicitGlobalSystemAdmin(user: ScopeUser): boolean {
     const legacyPlatformRole = user?.role === 'system_admin' || user?.role === 'super_admin';
     if (legacyPlatformRole) return true;
     return (user?.rbacRoles ?? []).some(

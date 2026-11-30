@@ -28,6 +28,10 @@ export class AssetManagementService {
       return { unitId: scope.strictUnitId };
     }
     if (!scope.organizationId) {
+      // Explicit platform-scoped SYSTEM_ADMIN may list assets across tenants.
+      if (this.unitScopeService.isExplicitGlobalSystemAdmin(user)) {
+        return {};
+      }
       throw new ForbiddenException('Kuruluş atanmamış kullanıcı varlık listeleyemez');
     }
     return { organizationId: scope.organizationId };
@@ -66,7 +70,9 @@ export class AssetManagementService {
 
     if (user) {
       const scopeFilt = await this.scopeFilter(user);
-      where.AND = Array.isArray(where.AND) ? [...where.AND, scopeFilt] : [scopeFilt];
+      if (Object.keys(scopeFilt).length > 0) {
+        where.AND = Array.isArray(where.AND) ? [...where.AND, scopeFilt] : [scopeFilt];
+      }
     }
 
     return this.prisma.enterpriseAsset.findMany({
