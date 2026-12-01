@@ -1,0 +1,55 @@
+<div class="fv-summary">
+  <div class="fv-kpi fv-kpi-slots">
+    <span class="fv-kpi-value">{{ summary().slots }}</span>
+    <span class="fv-kpi-label">Toplam Slot</span>
+  </div>
+  <div class="fv-kpi fv-kpi-assigned">
+    <span class="fv-kpi-value">{{ summary().assigned }}</span>
+    <span class="fv-kpi-label">Atanan</span>
+  </div>
+  <div class="fv-kpi fv-kpi-open">
+    <span class="fv-kpi-value">{{ summary().unassigned }}</span>
+    <span class="fv-kpi-label">Boş Slot</span>
+  </div>
+  <div class="fv-kpi fv-kpi-coverage">
+    <span class="fv-kpi-value">{{ summary().coverage }}%</span>
+    <span class="fv-kpi-label">Doluluk</span>
+    <div class="fv-coverage-bar">
+      <div class="fv-coverage-fill" [style.width.%]="summary().coverage"></div>
+    </div>
+  </div>
+  <div class="fv-kpi fv-kpi-conflict">
+    <span class="fv-kpi-value">{{ summary().conflicts }}</span>
+    <span class="fv-kpi-label">Çakışma</span>
+  </div>
+  <div class="fv-kpi fv-kpi-leave">
+    <span class="fv-kpi-value">{{ summary().leave }}</span>
+    <span class="fv-kpi-label">İzin</span>
+  </div>
+  <div class="fv-kpi fv-kpi-holiday">
+    <span class="fv-kpi-value">{{ summary().holiday }}</span>
+    <span class="fv-kpi-label">Tatil</span>
+  </div>
+  <div class="fv-kpi fv-kpi-night">
+    <span class="fv-kpi-value">{{ summary().nightDuties }}</span>
+    <span class="fv-kpi-label">Gece Nöbeti</span>
+  </div>
+  <div class="fv-kpi fv-kpi-overtime">
+    <span class="fv-kpi-value">{{ summary().overtime }}</span>
+    <span class="fv-kpi-label">Fazla Mesai</span>
+  </div>
+  <div class="fv-kpi fv-kpi-report">
+    <span class="fv-kpi-value">{{ summary().report }}</span>
+    <span class="fv-kpi-label">Raporlu</span>
+  </div>
+
+  <div class="fv-legend">
+    <span class="fv-legend-item"><i class="fv-dot fv-dot-day"></i>Gündüz</span>
+    <span class="fv-legend-item"><i class="fv-dot fv-dot-night"></i>Gece</span>
+    <span class="fv-legend-item"><i class="fv-dot fv-dot-evening"></i>İkindi</span>
+    <span class="fv-legend-item"><i class="fv-dot fv-dot-assistant"></i>Asistan</span>
+    <span class="fv-legend-item"><i class="fv-dot fv-dot-leave"></i>İzin</span>
+    <span class="fv-legend-item"><i class="fv-dot fv-dot-conflict"></i>Çakışma</span>
+    <span class="fv-legend-item"><i class="fv-dot fv-dot-holiday"></i>Tatil</span>
+  </div>
+</div>
