@@ -1,0 +1,30 @@
+<div class="dialog-overlay" (click)="close()">
+  <div class="month-picker-panel" (click)="$event.stopPropagation()">
+    <div class="month-picker-header">
+      <h3>Ay Seç</h3>
+      <button class="close-btn" (click)="close()">✕</button>
+    </div>
+    <div class="month-picker-body">
+      <div class="picker-row">
+        <label>Yıl</label>
+        <select name="planPickerYear" [ngModel]="pickerYear()" (ngModelChange)="pickerYear.set(+$event)" class="picker-select">
+          @for (y of years; track y) {
+            <option [value]="y">{{ y }}</option>
+          }
+        </select>
+      </div>
+      <div class="picker-row">
+        <label>Ay</label>
+        <select name="planPickerMonth" [ngModel]="pickerMonth()" (ngModelChange)="pickerMonth.set(+$event)" class="picker-select">
+          @for (m of [1,2,3,4,5,6,7,8,9,10,11,12]; track m) {
+            <option [value]="m">{{ months[m-1] }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="month-picker-footer">
+      <button class="btn btn-secondary" (click)="close()">İptal</button>
+      <button class="btn btn-primary" (click)="confirm()">Git</button>
+    </div>
+  </div>
+</div>
