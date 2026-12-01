@@ -24,6 +24,8 @@ import { NotificationService } from '../../services/notification.service';
 import { getHoliday, getHolidayCountForMonth } from '../../core/calendar/turkish-holidays';
 import { translateAssignmentErrorPayload } from '../../core/utils/assignment-errors';
 import { clampContextMenuPosition } from '../../core/utils/context-menu-position';
+import { FirevibeSummaryComponent } from './firevibe-summary.component';
+import type { SummaryStats } from './firevibe-summary.models';
 
 type ZoomLevel = 'compact' | 'small' | 'medium' | 'large';
 
@@ -144,21 +146,6 @@ interface DrawerState {
   cell: DayCellData;
 }
 
-interface SummaryStats {
-  slots: number;
-  assigned: number;
-  unassigned: number;
-  coverage: number;
-  conflicts: number;
-  leave: number;
-  holiday: number;
-  nightDuties: number;
-  dayShifts: number;
-  eveningShifts: number;
-  overtime: number;
-  report: number;
-}
-
 const UNIT_OPTIONS: Array<{ id: UnitType; label: string; short: string }> = [
   { id: 'mr', label: 'MR', short: 'MR' },
   { id: 'bt', label: 'BT', short: 'BT' },
@@ -227,7 +214,7 @@ function blockRank(key: string): number {
   selector: 'app-firevibe-schedule',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, FirevibeSummaryComponent],
   templateUrl: './firevibe-schedule.component.html',
   styleUrls: ['./firevibe-schedule.component.scss'],
 })
