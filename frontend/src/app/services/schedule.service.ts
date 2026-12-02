@@ -5,7 +5,7 @@ import { environment } from '../environments';
 import { NotificationService } from './notification.service';
 import { LoggerService } from '../core/logger.service';
 import type { UnitType, ScheduleStatus } from '../domain/enums';
-import type { ShiftAssignment, PersonnelGroup, PersonShiftTemplate, PersonShiftAssignment, PersonShiftConfigGroup, PersonShiftsResponse, PersonShiftReportResponse } from '../domain/models';
+import type { Employee, ShiftAssignment, PersonnelGroup, PersonShiftTemplate, PersonShiftAssignment, PersonShiftConfigGroup, PersonShiftsResponse, PersonShiftReportResponse } from '../domain/models';
 import type { AuditQueryFilters, AuditTimelineResponse } from '../domain/models/audit-log';
 import { translateAssignmentErrorPayload } from '../core/utils/assignment-errors';
 import type { ConflictDetails } from '../components/conflict-dialog/conflict-dialog.component';
@@ -272,6 +272,137 @@ export interface DetailedEmployeeWorkload {
   averageFatigue: number;
 }
 
+export interface AnalyticsOverviewUnit {
+  unit: string;
+  rate: number;
+  assigned: number;
+  total: number;
+}
+
+export interface AnalyticsNightDistribution {
+  unit: string;
+  night: number;
+  day: number;
+  evening: number;
+}
+
+export interface AnalyticsOverview {
+  period: { month: number; year: number };
+  totalPersonnel: number;
+  totalShifts: number;
+  monthlyOvertime: number;
+  nightShiftRatio: number;
+  missingShifts: number;
+  busiestUnit: string;
+  unitOccupancy: AnalyticsOverviewUnit[];
+  nightDistribution: AnalyticsNightDistribution[];
+  daysInMonth: number;
+}
+
+export interface AnalyticsWorkloadRow {
+  personnelId: string;
+  personnelName: string;
+  role: string;
+  totalShifts: number;
+  dayShifts: number;
+  eveningShifts: number;
+  nightShifts: number;
+  totalHours: number;
+}
+
+export interface AnalyticsOvertimeRow extends AnalyticsWorkloadRow {
+  overtimeHours: number;
+  overtimePercent: number;
+}
+
+export interface AnalyticsDeviceUtilizationRow {
+  deviceId: string;
+  deviceCode: string;
+  deviceName: string;
+  unitName: string;
+  mode: string;
+  totalAssignments: number;
+  maxSlots: number;
+  utilizationRate: number;
+}
+
+export interface WorkingHoursPersonnel {
+  personnelId: string;
+  employeeNo: string;
+  personnelName: string;
+  role: string;
+  unitId: string;
+  unitName: string;
+  maxWeeklyHours: number;
+  standardMonthlyHours: number;
+  normalHours: number;
+  overtimeHours: number;
+  leaveHours: number;
+  trainingHours: number;
+  totalHours: number;
+  shifts: {
+    day: number;
+    evening: number;
+    night: number;
+    morning: number;
+    off: number;
+    leave: number;
+    sick: number;
+    training: number;
+  };
+}
+
+export interface WorkingHoursUnit {
+  unitId: string;
+  unitName: string;
+  unitType: string;
+  personnelCount: number;
+  totalNormalHours: number;
+  totalOvertimeHours: number;
+  totalLeaveHours: number;
+}
+
+export interface WorkingHoursResponse {
+  standardMonthlyHours: number;
+  units: WorkingHoursUnit[];
+  personnel: WorkingHoursPersonnel[];
+}
+
+export interface GeneratedShiftAssignment {
+  personnelId: string;
+  deviceId: string;
+  date: string;
+  shiftType: string;
+  personnelType?: string | null;
+  startTime?: string;
+  endTime?: string;
+}
+
+export interface GeneratedScheduleSummary {
+  total: number;
+  personnelCount: number;
+  deviceCount: number;
+  avgPerPerson: number | string;
+}
+
+export interface GeneratedScheduleResponse {
+  assignments: GeneratedShiftAssignment[];
+  summary?: GeneratedScheduleSummary;
+  warnings?: string[];
+}
+
+export interface ApplyGeneratedScheduleResponse {
+  message?: string;
+  created?: number;
+}
+
+export interface PublishScheduleResponse {
+  id?: string;
+  requiresApproval?: boolean;
+  message?: string;
+  schedule?: ScheduleResponse | null;
+}
+
 export interface VersionHistoryResponse {
   version: number;
   createdAt: string;
@@ -287,8 +418,8 @@ export interface AuditLogResponse {
   shiftId?: string;
   assignmentId?: string;
   action: string;
-  oldValue?: any;
-  newValue?: any;
+  oldValue?: Record<string, unknown> | null;
+  newValue?: Record<string, unknown> | null;
   changedBy: string;
   changedByName?: string;
   userRole: string;
@@ -917,11 +1048,11 @@ export class ScheduleService {
     month: number,
     year: number,
     assignments?: ShiftAssignment[],
-  ): Observable<any> {
+  ): Observable<PublishScheduleResponse> {
     this._isLoading.set(true);
     this._error.set(null);
 
-    return this.api.post<any>(`/schedules/unit/${unit}/publish`, {
+    return this.api.post<PublishScheduleResponse>(`/schedules/unit/${unit}/publish`, {
       month,
       year,
       assignments: assignments?.map(a => ({
@@ -963,8 +1094,8 @@ export class ScheduleService {
     minRestHours?: number;
     maxConsecutiveDays?: number;
     maxConsecutiveNights?: number;
-  }): Observable<any> {
-    return this.api.post<any>('/schedules/generate', params).pipe(
+  }): Observable<GeneratedScheduleResponse> {
+    return this.api.post<GeneratedScheduleResponse>('/schedules/generate', params).pipe(
       catchError(err => {
         const message = err.message || 'Program oluşturulamadı';
         this.logger.error('POST /schedules/generate failed', 'ScheduleService', err);
@@ -977,8 +1108,12 @@ export class ScheduleService {
 
   // P3-06 — previewSchedule() removed with the dead `/schedules/generate/preview`
   // endpoint. Use generateSchedule() (`POST /schedules/generate`) for previews.
-  applyGeneratedSchedule(scheduleId: string, assignments: any[], expectedVersion?: number): Observable<any> {
-    return this.api.post<any>('/schedules/generate/apply', {
+  applyGeneratedSchedule(
+    scheduleId: string,
+    assignments: GeneratedShiftAssignment[],
+    expectedVersion?: number,
+  ): Observable<ApplyGeneratedScheduleResponse> {
+    return this.api.post<ApplyGeneratedScheduleResponse>('/schedules/generate/apply', {
       scheduleId,
       assignments,
       ...(expectedVersion !== undefined ? { expectedVersion } : {}),
@@ -1334,8 +1469,8 @@ export class ScheduleService {
     );
   }
 
-  getDashboardInsights(): Observable<any> {
-    return this.api.get('/insights/dashboard').pipe(
+  getDashboardInsights(): Observable<Record<string, unknown>> {
+    return this.api.get<Record<string, unknown>>('/insights/dashboard').pipe(
       catchError(err => {
         console.warn(`[ScheduleService] GET /insights/dashboard failed (non-critical):`, err);
         return EMPTY;
@@ -1348,7 +1483,7 @@ export class ScheduleService {
   getAnalytics(startDate?: string, _endDate?: string): Observable<ScheduleAnalytics> {
     const { month, year } = this.resolveAnalyticsPeriod(startDate);
 
-    return this.api.get<any>('/analytics/overview', { params: { month: String(month), year: String(year) } }).pipe(
+    return this.api.get<AnalyticsOverview>('/analytics/overview', { params: { month: String(month), year: String(year) } }).pipe(
       map(res => this.mapAnalyticsOverview(res)),
       catchError(err => {
         const message = err.message || 'Analitik verileri yüklenemedi';
@@ -1362,8 +1497,8 @@ export class ScheduleService {
 
   // ---- Management Analytics ----
 
-  getAnalyticsOverview(params?: { month?: number; year?: number; unitType?: string }): Observable<any> {
-    return this.api.get<any>('/analytics/overview', { params: params as any }).pipe(
+  getAnalyticsOverview(params?: { month?: number; year?: number; unitType?: string }): Observable<AnalyticsOverview | null> {
+    return this.api.get<AnalyticsOverview>('/analytics/overview', { params: this.toAnalyticsParams(params) }).pipe(
       catchError(err => {
         this.logger.error('GET /analytics/overview failed', 'ScheduleService', err);
         return of(null);
@@ -1371,8 +1506,8 @@ export class ScheduleService {
     );
   }
 
-  getAnalyticsWorkload(params?: { month?: number; year?: number; unitType?: string }): Observable<any[]> {
-    return this.api.get<any[]>('/analytics/workload', { params: params as any }).pipe(
+  getAnalyticsWorkload(params?: { month?: number; year?: number; unitType?: string }): Observable<AnalyticsWorkloadRow[]> {
+    return this.api.get<AnalyticsWorkloadRow[]>('/analytics/workload', { params: this.toAnalyticsParams(params) }).pipe(
       catchError(err => {
         this.logger.error('GET /analytics/workload failed', 'ScheduleService', err);
         return of([]);
@@ -1380,8 +1515,8 @@ export class ScheduleService {
     );
   }
 
-  getAnalyticsOvertime(params?: { month?: number; year?: number; unitType?: string }): Observable<any[]> {
-    return this.api.get<any[]>('/analytics/overtime', { params: params as any }).pipe(
+  getAnalyticsOvertime(params?: { month?: number; year?: number; unitType?: string }): Observable<AnalyticsOvertimeRow[]> {
+    return this.api.get<AnalyticsOvertimeRow[]>('/analytics/overtime', { params: this.toAnalyticsParams(params) }).pipe(
       catchError(err => {
         this.logger.error('GET /analytics/overtime failed', 'ScheduleService', err);
         return of([]);
@@ -1389,8 +1524,8 @@ export class ScheduleService {
     );
   }
 
-  getAnalyticsDeviceUtilization(params?: { month?: number; year?: number; unitType?: string }): Observable<any[]> {
-    return this.api.get<any[]>('/analytics/device-utilization', { params: params as any }).pipe(
+  getAnalyticsDeviceUtilization(params?: { month?: number; year?: number; unitType?: string }): Observable<AnalyticsDeviceUtilizationRow[]> {
+    return this.api.get<AnalyticsDeviceUtilizationRow[]>('/analytics/device-utilization', { params: this.toAnalyticsParams(params) }).pipe(
       catchError(err => {
         this.logger.error('GET /analytics/device-utilization failed', 'ScheduleService', err);
         return of([]);
@@ -1398,8 +1533,8 @@ export class ScheduleService {
     );
   }
 
-  getWorkingHours(params?: { month?: number; year?: number; unitType?: string }): Observable<any> {
-    return this.api.get<any>('/analytics/working-hours', { params: params as any }).pipe(
+  getWorkingHours(params?: { month?: number; year?: number; unitType?: string }): Observable<WorkingHoursResponse | null> {
+    return this.api.get<WorkingHoursResponse>('/analytics/working-hours', { params: this.toAnalyticsParams(params) }).pipe(
       catchError(err => {
         this.logger.error('GET /analytics/working-hours failed', 'ScheduleService', err);
         return of(null);
@@ -1410,10 +1545,18 @@ export class ScheduleService {
   getEmployeeWorkload(startDate?: string, _endDate?: string): Observable<DetailedEmployeeWorkload[]> {
     const { month, year } = this.resolveAnalyticsPeriod(startDate);
 
-    return this.api.get<any[]>('/analytics/workload', { params: { month: String(month), year: String(year) } }).pipe(
+    return this.api.get<AnalyticsWorkloadRow[]>('/analytics/workload', { params: { month: String(month), year: String(year) } }).pipe(
       map(rows => this.mapWorkload(rows)),
       catchError(() => of([]))
     );
+  }
+
+  private toAnalyticsParams(params?: { month?: number; year?: number; unitType?: string }): Record<string, string> {
+    const query: Record<string, string> = {};
+    if (params?.month !== undefined) query['month'] = String(params.month);
+    if (params?.year !== undefined) query['year'] = String(params.year);
+    if (params?.unitType) query['unitType'] = params.unitType;
+    return query;
   }
 
   private resolveAnalyticsPeriod(startDate?: string): { month: number; year: number } {
@@ -1424,12 +1567,12 @@ export class ScheduleService {
     return { year: now.getFullYear(), month: now.getMonth() + 1 };
   }
 
-  private mapAnalyticsOverview(res: any): ScheduleAnalytics {
+  private mapAnalyticsOverview(res: AnalyticsOverview): ScheduleAnalytics {
     const totalShifts = res?.totalShifts || 0;
     const emptyShifts = res?.missingShifts || 0;
     const nightShiftRatio = res?.nightShiftRatio || 0;
     const totalPersonnel = res?.totalPersonnel || 0;
-    const occupancy = (res?.unitOccupancy || []) as Array<{ rate: number }>;
+    const occupancy = res?.unitOccupancy ?? [];
     const avgCoverage = occupancy.length
       ? Math.round(occupancy.reduce((sum, u) => sum + (u.rate || 0), 0) / occupancy.length)
       : 0;
@@ -1446,7 +1589,7 @@ export class ScheduleService {
     };
   }
 
-  private mapWorkload(rows: any[]): DetailedEmployeeWorkload[] {
+  private mapWorkload(rows: AnalyticsWorkloadRow[]): DetailedEmployeeWorkload[] {
     return (Array.isArray(rows) ? rows : []).map(r => ({
       employeeId: r.personnelId,
       employeeName: r.personnelName || r.personnelId,
@@ -1461,8 +1604,8 @@ export class ScheduleService {
 
   // ---- Employees ----
 
-  getAllEmployees(): Observable<any[]> {
-    return this.api.get<any[]>('/personnel').pipe(
+  getAllEmployees(): Observable<Employee[]> {
+    return this.api.get<Employee[]>('/personnel').pipe(
       catchError(err => {
         const message = err.message || 'Personel listesi yüklenemedi';
         this.logger.error('GET /personnel failed', 'ScheduleService', err);
@@ -1493,8 +1636,8 @@ export class ScheduleService {
     shiftId: string,
     date: string,
     isEnabled: boolean
-  ): Observable<any> {
-    return this.api.put<any>('/schedules/unit/' + unit + '/overrides/' + shiftId + '/' + date, {
+  ): Observable<ShiftDateOverride> {
+    return this.api.put<ShiftDateOverride>('/schedules/unit/' + unit + '/overrides/' + shiftId + '/' + date, {
       isEnabled,
     }).pipe(
       catchError(err => {
