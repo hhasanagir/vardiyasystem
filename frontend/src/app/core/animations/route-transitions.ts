@@ -1,4 +1,4 @@
-import { trigger, transition, style, query, group, animate, animateChild } from '@angular/animations';
+import { trigger, transition, style, query, group, animate } from '@angular/animations';
 
 export const routeAnimations = trigger('routeAnimations', [
   transition('* <=> *', [

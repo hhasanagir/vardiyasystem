@@ -1,8 +1,4 @@
-﻿import type {
-  UnitType, ShiftType, DeviceMode, ScheduleStatus,
-  ConflictType, ConflictSeverity, ConstraintType, ConstraintSeverity,
-  HolidayType, UserRole, SwapRequestStatus, OrganizationPlan, AnalyticsWarningType,
-} from '../enums';
+﻿import type { UnitType, ShiftType, DeviceMode, ScheduleStatus } from '../enums';
 
 export interface Personnel {
   id: string;

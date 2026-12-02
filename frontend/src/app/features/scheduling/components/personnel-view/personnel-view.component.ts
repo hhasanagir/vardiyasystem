@@ -1,7 +1,6 @@
 import { Component, inject, ChangeDetectionStrategy, computed } from '@angular/core';
 import { ScheduleStore } from '../../store/schedule.store';
 import { SHIFT_TYPE_LABELS, SHIFT_TYPE_COLORS } from '../../utils/grid-utils';
-import type { AssignmentDTO } from '../../models';
 
 interface PersonnelDay {
   date: string;

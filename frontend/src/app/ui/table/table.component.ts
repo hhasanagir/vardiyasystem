@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import { EmptyStateComponent } from '../empty-state/empty-state.component';
 
-export interface TableColumn<T> {
+export interface TableColumn {
   key: string;
   header: string;
   sortable?: boolean;
@@ -165,7 +165,7 @@ export interface TableColumn<T> {
 })
 export class TableComponent<T extends Record<string, unknown>> {
   readonly data = input.required<T[]>();
-  readonly columns = input.required<TableColumn<T>[]>();
+  readonly columns = input.required<TableColumn[]>();
   readonly loading = input(false);
   readonly skeleton = input(true);
   readonly selectable = input(false);
@@ -196,7 +196,7 @@ export class TableComponent<T extends Record<string, unknown>> {
     return this.trackByFn()?.(index, item) ?? index;
   }
   trackByIndex(index: number): number { return index; }
-  colTrackBy(_index: number, col: TableColumn<T>): string { return col.key; }
+  colTrackBy(_index: number, col: TableColumn): string { return col.key; }
 
   isSelected(row: T): boolean { return this.selectedSet().has(row); }
 

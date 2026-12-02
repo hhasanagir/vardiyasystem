@@ -35,11 +35,7 @@ export type {
 
 // --- Additional inline models not yet split ---
 
-import type {
-  UnitType, ShiftType, DeviceMode, ScheduleStatus,
-  ConflictType, ConflictSeverity, ConstraintType, ConstraintSeverity,
-  HolidayType,
-} from '../enums';
+import type { ConflictType, ConflictSeverity, ConstraintType, ConstraintSeverity, HolidayType } from '../enums';
 
 export interface Constraint {
   type: ConstraintType;

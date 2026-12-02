@@ -1,4 +1,4 @@
-import { Component, input, output, computed, ChangeDetectionStrategy } from '@angular/core';
+import { Component, input, computed, ChangeDetectionStrategy } from '@angular/core';
 import { SafeHtmlPipe } from '../../shared/pipes/safe-html.pipe';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';

@@ -1,5 +1,5 @@
-﻿import { Injectable, signal, computed, effect } from '@angular/core';
-import { UnitType, UnitMetrics, HeatmapMetrics, Conflict, Device, ShiftAssignment } from './state.models';
+﻿import { Injectable, signal, computed } from '@angular/core';
+import { UnitType, HeatmapMetrics, Conflict, Device, ShiftAssignment } from './state.models';
 
 interface DashboardMetrics {
   activeMRDevices: number;

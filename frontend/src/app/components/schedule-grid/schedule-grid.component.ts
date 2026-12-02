@@ -1,5 +1,4 @@
-import { Component, input, output, computed, ChangeDetectionStrategy, HostListener, Inject, PLATFORM_ID, NgZone } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { Component, input, output, computed, ChangeDetectionStrategy, Inject, PLATFORM_ID, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { type ShiftAssignment } from '../../domain/models';
 
@@ -272,10 +271,10 @@ export class ScheduleGridComponent {
   }
 
   isShiftUnavailable(device: DeviceInfo, day: DayColumn, _shiftType: string, _slotPt?: string | null, _slotIndex?: number | null): boolean {
-    return this.isShiftUnavailableTyped(device, day, _shiftType, _slotPt, _slotIndex);
+    return this.isShiftUnavailableTyped(device, day);
   }
 
-  private isShiftUnavailableTyped(device: DeviceInfo, day: DayColumn, shiftType: string, slotPt?: string | null, slotIndex?: number | null): boolean {
+  private isShiftUnavailableTyped(device: DeviceInfo, day: DayColumn): boolean {
     if (this.isDeviceOff(device, day)) return true;
     if (device.mode !== 'polyclinic') return false;
     if (day.isHoliday) return true;

@@ -5,7 +5,7 @@ import { environment } from '../environments';
 import { NotificationService } from './notification.service';
 import { LoggerService } from '../core/logger.service';
 import type { UnitType, ScheduleStatus } from '../domain/enums';
-import type { Schedule, ShiftAssignment, PersonnelGroup, PersonShiftTemplate, PersonShiftAssignment, PersonShiftConfigGroup, PersonShiftsResponse, PersonShiftReportResponse } from '../domain/models';
+import type { ShiftAssignment, PersonnelGroup, PersonShiftTemplate, PersonShiftAssignment, PersonShiftConfigGroup, PersonShiftsResponse, PersonShiftReportResponse } from '../domain/models';
 import type { AuditQueryFilters, AuditTimelineResponse } from '../domain/models/audit-log';
 import { translateAssignmentErrorPayload } from '../core/utils/assignment-errors';
 import type { ConflictDetails } from '../components/conflict-dialog/conflict-dialog.component';
@@ -1345,7 +1345,7 @@ export class ScheduleService {
 
   // ---- Analytics ----
 
-  getAnalytics(startDate?: string, endDate?: string): Observable<ScheduleAnalytics> {
+  getAnalytics(startDate?: string, _endDate?: string): Observable<ScheduleAnalytics> {
     const { month, year } = this.resolveAnalyticsPeriod(startDate);
 
     return this.api.get<any>('/analytics/overview', { params: { month: String(month), year: String(year) } }).pipe(
@@ -1407,7 +1407,7 @@ export class ScheduleService {
     );
   }
 
-  getEmployeeWorkload(startDate?: string, endDate?: string): Observable<DetailedEmployeeWorkload[]> {
+  getEmployeeWorkload(startDate?: string, _endDate?: string): Observable<DetailedEmployeeWorkload[]> {
     const { month, year } = this.resolveAnalyticsPeriod(startDate);
 
     return this.api.get<any[]>('/analytics/workload', { params: { month: String(month), year: String(year) } }).pipe(
@@ -1529,7 +1529,6 @@ export class ScheduleService {
   getMySummary(): Observable<MySummaryResponse> {
     return this.api.get<MySummaryResponse>('/me/summary').pipe(
       catchError(err => {
-        const message = err.message || 'Özet yüklenemedi';
         this.logger.error('[ScheduleService] getMySummary failed', err);
         return throwError(() => ({ ...err, path: err.path || '/me/summary' }));
       }),

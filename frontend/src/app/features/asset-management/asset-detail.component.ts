@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, ChangeDetectionStrategy, signal, type WritableSignal } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 import { CardModule } from 'primeng/card';
@@ -11,7 +11,6 @@ import { TableModule } from 'primeng/table';
 import { TabsModule } from 'primeng/tabs';
 import { MessageService } from 'primeng/api';
 import { AssetService } from './services/asset.service';
-import type { AssetDetail, QRCodeResult } from './models/asset.models';
 
 @Component({
   selector: 'app-asset-detail',

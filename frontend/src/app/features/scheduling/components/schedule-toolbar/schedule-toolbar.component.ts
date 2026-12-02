@@ -1,7 +1,6 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, computed } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import type { ScheduleStatus } from '../../models';
-import type { ScheduleTab } from '../../store/schedule.store';
 
 @Component({
   selector: 'app-schedule-toolbar',

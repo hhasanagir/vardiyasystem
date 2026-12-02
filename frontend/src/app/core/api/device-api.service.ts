@@ -56,7 +56,7 @@ export class DeviceApiService {
 
     const obs = this.api.get<DeviceListResponse>(`/devices/unit/${unit}`).pipe(
       map(response => response.devices),
-      catchError(err => {
+      catchError(() => {
         const error: DeviceApiError = {
           code: 'DEVICE_LOAD_ERROR',
           message: `Cihazlar yüklenemedi: ${unit}`,

@@ -13,7 +13,6 @@ export interface BiometricState {
 }
 
 const BIOMETRIC_ENABLED_KEY = 'vardiya_biometric_enabled';
-const BIOMETRIC_CREDENTIALS_KEY = 'vardiya_biometric_credentials';
 
 @Injectable({ providedIn: 'root' })
 export class BiometricAuthService {

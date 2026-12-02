@@ -1,4 +1,4 @@
-import { Component, inject, ChangeDetectionStrategy, input, output, signal } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, output, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { ScheduleStore } from '../../store/schedule.store';
 

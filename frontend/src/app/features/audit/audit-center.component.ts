@@ -1,11 +1,11 @@
 import { Component, inject, OnInit, OnDestroy, signal, computed, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject, takeUntil, finalize, catchError, of } from 'rxjs';
 import { RouterModule } from '@angular/router';
 import { AuditService } from '../../services/audit.service';
 import { NotificationService } from '../../services/notification.service';
-import type { AuditLogEntry, AuditQueryFilters, AuditStatistics, AuditChange } from '../../domain/models/audit-log';
+import type { AuditLogEntry, AuditQueryFilters, AuditStatistics } from '../../domain/models/audit-log';
 
 @Component({
   selector: 'app-audit-center',

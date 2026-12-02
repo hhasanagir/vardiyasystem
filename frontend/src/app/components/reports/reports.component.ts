@@ -5,7 +5,7 @@ import { DialogModule } from 'primeng/dialog';
 import { MessageService } from 'primeng/api';
 import { Subject, forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
-import { ScheduleService, ScheduleAnalytics, DetailedEmployeeWorkload } from '../../services/schedule.service';
+import { ScheduleService, ScheduleAnalytics } from '../../services/schedule.service';
 import { buildDailyReportCsv, reportsCsvFileName } from './reports-csv';
 
 interface DailyStats {

@@ -1,5 +1,5 @@
-import { Injectable, inject, signal, computed } from '@angular/core';
-import { Observable, tap, map } from 'rxjs';
+import { Injectable, inject, signal } from '@angular/core';
+import { Observable } from 'rxjs';
 import { ApiService, type ApiError } from '../../../core/api/api.service';
 import type {
   Schedule,

@@ -13,7 +13,7 @@ import { SelectModule } from 'primeng/select';
 import { CardModule } from 'primeng/card';
 import { MessageService } from 'primeng/api';
 import { AssetService } from './services/asset.service';
-import type { EnterpriseAsset, AssetDashboard } from './models/asset.models';
+import type { EnterpriseAsset } from './models/asset.models';
 
 @Component({
   selector: 'app-asset-management',

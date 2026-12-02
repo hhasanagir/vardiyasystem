@@ -122,7 +122,7 @@ export class WebSocketService implements OnDestroy {
       console.error('WebSocket connection error:', error);
     });
 
-    this.socket.on('connected', (data) => {
+    this.socket.on('connected', () => {
     });
 
     this.socket.on('schedule:sync', (data) => {
@@ -144,7 +144,7 @@ export class WebSocketService implements OnDestroy {
       this.notificationService.show('Kilit Süresi Doldu', 'Düzenleme kilidi otomatik olarak kaldırıldı', 'info');
     });
 
-    this.socket.on('lock:acquired', (data) => {
+    this.socket.on('lock:acquired', () => {
     });
 
     this.socket.on('lock:denied', (data) => {
@@ -180,10 +180,10 @@ export class WebSocketService implements OnDestroy {
       this.presenceEvents.next(data);
     });
 
-    this.socket.on('presence:userTyping', (data) => {
+    this.socket.on('presence:userTyping', () => {
     });
 
-    this.socket.on('heartbeat:ack', (data) => {
+    this.socket.on('heartbeat:ack', () => {
     });
 
     this.socket.on('alerts:updated', (data: { scheduleId: string; unitId: string }) => {

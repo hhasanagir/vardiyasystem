@@ -360,7 +360,7 @@ export class CommandCenterComponent implements OnInit, OnDestroy {
         this.loading.set(false);
         this.error.set(null);
       },
-      error: (err) => {
+      error: () => {
         this.error.set('Snapshot yüklenemedi');
         this.loading.set(false);
       },
