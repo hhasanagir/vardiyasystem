@@ -2,7 +2,13 @@ import { Component, inject, OnInit, OnDestroy, signal, computed, ChangeDetection
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
-import { ScheduleService } from '../../services/schedule.service';
+import {
+  ScheduleService,
+  type AnalyticsDeviceUtilizationRow,
+  type AnalyticsOvertimeRow,
+  type AnalyticsOverview,
+  type AnalyticsWorkloadRow,
+} from '../../services/schedule.service';
 import { AuthService } from '../../services/auth.service';
 
 @Component({
@@ -382,10 +388,10 @@ export class ManagementDashboardComponent implements OnInit, OnDestroy {
 
   protected loading = signal(false);
   protected error = signal<string | null>(null);
-  protected overview = signal<any>(null);
-  protected workloadData = signal<any[]>([]);
-  protected overtimeData = signal<any[]>([]);
-  protected deviceUtilData = signal<any[]>([]);
+  protected overview = signal<AnalyticsOverview | null>(null);
+  protected workloadData = signal<AnalyticsWorkloadRow[]>([]);
+  protected overtimeData = signal<AnalyticsOvertimeRow[]>([]);
+  protected deviceUtilData = signal<AnalyticsDeviceUtilizationRow[]>([]);
 
   ngOnInit() {
     this.loadAll();
@@ -400,7 +406,10 @@ export class ManagementDashboardComponent implements OnInit, OnDestroy {
     this.loading.set(true);
     this.error.set(null);
 
-    const params: any = { month: this.selectedMonth, year: this.selectedYear };
+    const params: { month?: number; year?: number; unitType?: string } = {
+      month: this.selectedMonth,
+      year: this.selectedYear,
+    };
     if (this.selectedUnit) params.unitType = this.selectedUnit;
 
     Promise.all([
@@ -411,7 +420,7 @@ export class ManagementDashboardComponent implements OnInit, OnDestroy {
     ]).catch(() => {}).finally(() => this.loading.set(false));
   }
 
-  private fetchOverview(params: any): Promise<void> {
+  private fetchOverview(params: { month?: number; year?: number; unitType?: string }): Promise<void> {
     return new Promise(resolve => {
       this.scheduleService.getAnalyticsOverview(params)
         .pipe(takeUntil(this.destroy$))
@@ -422,7 +431,7 @@ export class ManagementDashboardComponent implements OnInit, OnDestroy {
     });
   }
 
-  private fetchWorkload(params: any): Promise<void> {
+  private fetchWorkload(params: { month?: number; year?: number; unitType?: string }): Promise<void> {
     return new Promise(resolve => {
       this.scheduleService.getAnalyticsWorkload(params)
         .pipe(takeUntil(this.destroy$))
@@ -433,7 +442,7 @@ export class ManagementDashboardComponent implements OnInit, OnDestroy {
     });
   }
 
-  private fetchOvertime(params: any): Promise<void> {
+  private fetchOvertime(params: { month?: number; year?: number; unitType?: string }): Promise<void> {
     return new Promise(resolve => {
       this.scheduleService.getAnalyticsOvertime(params)
         .pipe(takeUntil(this.destroy$))
@@ -444,7 +453,7 @@ export class ManagementDashboardComponent implements OnInit, OnDestroy {
     });
   }
 
-  private fetchDeviceUtil(params: any): Promise<void> {
+  private fetchDeviceUtil(params: { month?: number; year?: number; unitType?: string }): Promise<void> {
     return new Promise(resolve => {
       this.scheduleService.getAnalyticsDeviceUtilization(params)
         .pipe(takeUntil(this.destroy$))
@@ -459,14 +468,14 @@ export class ManagementDashboardComponent implements OnInit, OnDestroy {
 
   protected pieSlices = computed(() => {
     const dist = this.overview()?.nightDistribution || [];
-    const total = dist.reduce((s: number, d: any) => s + d.night, 0);
+    const total = dist.reduce((s, d) => s + d.night, 0);
     if (total === 0) return [];
 
     const colors = ['#3b82f6', '#f59e0b', '#ef4444', '#22c55e', '#a78bfa', '#06b6d4', '#ec4899'];
     let currentAngle = 0;
     const cx = 100, cy = 100, r = 85;
 
-    return dist.map((d: any, i: number) => {
+    return dist.map((d, i) => {
       const sliceAngle = (d.night / total) * 360;
       const startAngle = currentAngle;
       const endAngle = currentAngle + sliceAngle;
@@ -489,7 +498,7 @@ export class ManagementDashboardComponent implements OnInit, OnDestroy {
 
   protected hasNightData = computed(() => {
     const dist = this.overview()?.nightDistribution || [];
-    return dist.some((d: any) => d.night > 0);
+    return dist.some(d => d.night > 0);
   });
 
   // ---- Color helpers ----
@@ -522,6 +531,6 @@ export class ManagementDashboardComponent implements OnInit, OnDestroy {
   protected maxOvertime = computed(() => {
     const data = this.overtimeData();
     if (!data?.length) return 0;
-    return Math.max(...data.map((d: any) => d.overtimeHours));
+    return Math.max(...data.map(d => d.overtimeHours));
   });
 }
