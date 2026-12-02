@@ -1,0 +1,102 @@
+.unit-kpi-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px 0;
+  flex-wrap: wrap;
+}
+
+.kpi-card {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--bg-glass);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  min-width: auto;
+  cursor: default;
+}
+
+.kpi-card .kpi-value {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.1;
+}
+
+.kpi-card .kpi-label {
+  font-size: 9px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.kpi-card.accent .kpi-value { color: var(--unit-accent, #3b82f6); }
+.kpi-card.warn .kpi-value { color: #f59e0b; }
+.kpi-card.danger .kpi-value { color: #ef4444; }
+.kpi-card.good .kpi-value { color: #22c55e; }
+.kpi-card.caution .kpi-value { color: #f59e0b; }
+.kpi-card.bad .kpi-value { color: #ef4444; }
+
+.kpi-legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  flex-wrap: wrap;
+  padding: 6px 12px;
+  background: var(--bg-glass-light);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+.legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.legend-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.gunduz-swatch { background: rgba(251, 191, 36, 0.5); border: 1px solid rgba(251, 191, 36, 0.4); }
+.gece-swatch { background: rgba(139, 92, 246, 0.5); border: 1px solid rgba(139, 92, 246, 0.4); }
+.izin-swatch { background: rgba(148, 163, 184, 0.2); border: 1px solid rgba(148, 163, 184, 0.25); }
+.bos-swatch { background: transparent; border: 2px dashed rgba(148, 163, 184, 0.2); }
+.tatil-swatch { background: rgba(239, 68, 68, 0.3); border: 1px solid rgba(239, 68, 68, 0.3); }
+.tatil-swatch-religious { background: rgba(180, 30, 30, 0.3); border: 1px solid rgba(249, 191, 36, 0.3); }
+
+.acil-bt-swatch { background: rgba(6, 182, 212, 0.5); border: 1px solid rgba(6, 182, 212, 0.4); }
+.rutin-bt-swatch { background: rgba(14, 165, 233, 0.3); border: 1px solid rgba(14, 165, 233, 0.25); }
+.kontrastli-swatch { background: rgba(168, 85, 247, 0.35); border: 1px solid rgba(168, 85, 247, 0.3); }
+.bakim-swatch { background: rgba(148, 163, 184, 0.15); border: 1px solid rgba(148, 163, 184, 0.2); }
+
+.direkt-grafi-swatch { background: rgba(251, 191, 36, 0.5); border: 1px solid rgba(251, 191, 36, 0.4); }
+.portable-swatch { background: rgba(249, 115, 22, 0.4); border: 1px solid rgba(249, 115, 22, 0.3); }
+.rontgen-acil-swatch { background: rgba(239, 68, 68, 0.35); border: 1px solid rgba(239, 68, 68, 0.3); }
+.rontgen-bos-swatch { background: transparent; border: 2px dashed rgba(120, 120, 120, 0.2); }
+.ariza-swatch { background: rgba(100, 100, 100, 0.3); border: 1px solid rgba(100, 100, 100, 0.3); }
+
+.sintigrafi-swatch { background: rgba(16, 185, 129, 0.5); border: 1px solid rgba(16, 185, 129, 0.4); }
+.pet-hazirlik-swatch { background: rgba(6, 182, 212, 0.35); border: 1px solid rgba(6, 182, 212, 0.3); }
+.nukleer-bekleme-swatch { background: rgba(245, 158, 11, 0.3); border: 1px solid rgba(245, 158, 11, 0.25); }
+.nukleer-bos-swatch { background: transparent; border: 2px dashed rgba(16, 185, 129, 0.2); }
+.izolasyon-swatch { background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.2); }
+
+@media (max-width: 767px) {
+  .unit-kpi-strip { padding: 8px 14px 0; }
+  .kpi-legend { margin-left: 0; width: 100%; }
+}
+
+@media print {
+  :host { display: none !important; }
+}
