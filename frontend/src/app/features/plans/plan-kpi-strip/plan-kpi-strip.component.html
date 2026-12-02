@@ -1,0 +1,23 @@
+<div class="unit-kpi-strip" [style.--unit-accent]="config().accentColor">
+  @for (entry of config().metricDefs; track entry.key) {
+    @let kpi = kpis()[entry.key];
+    @let val = kpi.value;
+    @let detail = breakdown().get(entry.key);
+    <div class="kpi-card"
+      [class.accent]="entry.key === 'assigned' || entry.key === 'emergencyDensity' || entry.key === 'dailyThroughput' || entry.key === 'radioSlotUsage'"
+      [class.warn]="entry.key === 'unassigned' || entry.key === 'emptyAlarm' || entry.key === 'waitTime' || entry.key === 'delayedTracking'"
+      [class.danger]="entry.key === 'criticalGaps' || entry.key === 'criticalGap' || entry.key === 'emptySlots'"
+      [class.good]="(entry.key === 'occupancyPct' && val >= 70) || (entry.key === 'fairness' && val >= 85)"
+      [class.caution]="(entry.key === 'occupancyPct' && val < 70 && val >= 50) || (entry.key === 'fairness' && val >= 70 && val < 85)"
+      [class.bad]="(entry.key === 'occupancyPct' && val < 50) || (entry.key === 'fairness' && val < 70)"
+      [title]="detail ? detail.join(' | ') : ''">
+      <span class="kpi-value">{{ kpi.formatted }}</span>
+      <span class="kpi-label">{{ kpi.label }}</span>
+    </div>
+  }
+  <div class="kpi-legend">
+    @for (item of config().legendItems; track item.label) {
+      <span class="legend-chip"><span class="legend-swatch" [class]="item.cssClass"></span>{{ item.label }}</span>
+    }
+  </div>
+</div>
