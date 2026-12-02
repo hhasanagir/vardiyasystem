@@ -1,6 +1,6 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Observable, throwError, BehaviorSubject, catchError, retry, tap, map, finalize } from 'rxjs';
+import { Observable, throwError, catchError, retry, tap, finalize } from 'rxjs';
 import { environment } from '../../environments';
 
 export interface ApiViolation {

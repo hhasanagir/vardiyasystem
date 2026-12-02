@@ -1,4 +1,4 @@
-import { Component, input, output, ChangeDetectionStrategy, HostListener, ElementRef, viewChild } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy, HostListener } from '@angular/core';
 import { FocusTrapDirective } from '../../core/directives/focus-trap.directive';
 import { trigger, transition, style, animate } from '@angular/animations';
 

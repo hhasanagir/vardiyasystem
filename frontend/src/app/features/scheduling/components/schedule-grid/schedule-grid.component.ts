@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, computed, inject, signal, HostListener, ElementRef } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, computed, inject, signal, ElementRef } from '@angular/core';
 import type { AssignmentDTO } from '../../models';
 import { ScheduleStore } from '../../store/schedule.store';
 import { getDaysInMonth, buildGridRows, SHIFT_TYPE_LABELS, SHIFT_TYPE_COLORS, type GridDay, type GridRow } from '../../utils/grid-utils';

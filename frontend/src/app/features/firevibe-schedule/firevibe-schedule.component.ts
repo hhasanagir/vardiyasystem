@@ -12,7 +12,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Subject, forkJoin, takeUntil, of, catchError, finalize, type Observable } from 'rxjs';
+import { Subject, forkJoin, takeUntil, of, catchError, finalize } from 'rxjs';
 import type { UnitType } from '../../domain/enums';
 import type { ShiftAssignment, Employee } from '../../domain/models';
 import { AuthService } from '../../services/auth.service';

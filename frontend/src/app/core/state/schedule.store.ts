@@ -1,17 +1,6 @@
-import { Injectable, signal, computed, inject, effect } from '@angular/core';
+import { Injectable, signal, computed, inject } from '@angular/core';
 import { Subject, Observable } from 'rxjs';
-import type {
-  UnitType,
-  Schedule,
-  ShiftAssignment,
-  Conflict,
-  ValidationResult,
-  FairnessMetrics,
-  GenerationStatus,
-  HeatmapMetrics,
-  Personnel,
-  ScheduleStatus,
-} from '../../domain';
+import type { UnitType, Schedule, ShiftAssignment, Conflict, ValidationResult, FairnessMetrics, GenerationStatus, HeatmapMetrics } from '../../domain';
 import { ShiftTypeEnum, type ShiftType } from '../../domain/enums';
 import { DeviceApiService, type Device } from '../api/device-api.service';
 

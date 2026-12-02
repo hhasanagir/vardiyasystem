@@ -8,7 +8,7 @@ type CriticalMutation = typeof CRITICAL_MUTATIONS[number];
 export class OfflineGuard {
   private readonly store = inject(ScheduleStore);
 
-  canExecute(mutation: CriticalMutation): boolean {
+  canExecute(_mutation: CriticalMutation): boolean {
     if (this.store.connectionState() === 'disconnected') {
       return false;
     }

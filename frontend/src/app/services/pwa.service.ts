@@ -82,7 +82,7 @@ export class PwaService {
 
   private subscribeToPush() {
     if (!this.swPush.isEnabled) return;
-    this.swPush.notificationClicks.subscribe(({ action, notification }) => {
+    this.swPush.notificationClicks.subscribe(({ action }) => {
       if (action === 'view-shifts') {
         window.location.href = '/app/my-shifts';
       }

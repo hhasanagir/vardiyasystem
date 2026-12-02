@@ -351,7 +351,7 @@ export class PersistenceStore {
       }
 
       return { success: true, message: 'Veriler başarıyla içe aktarıldı' };
-    } catch (error) {
+    } catch {
       return { success: false, message: 'İçe aktarma başarısız: Geçersiz veri formatı' };
     }
   }

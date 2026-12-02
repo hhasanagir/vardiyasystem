@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, computed, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SkillService, SkillMatrixResponse, Skill } from '../../services/skill.service';
@@ -28,8 +28,6 @@ function getCellLabel(ps: SkillMatrixResponse['assignments'][0] | undefined): st
   if (days <= 14) return `${days}g kaldı`;
   return ps.certificationLevel;
 }
-
-const LEVEL_ORDER: Record<string, number> = { trainee: 1, certified: 2, expert: 3, trainer: 4 };
 
 @Component({
   selector: 'app-skill-matrix',

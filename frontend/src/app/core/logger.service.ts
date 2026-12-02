@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { environment } from '../environments';
 
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';

@@ -1,6 +1,6 @@
 import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ScheduleStore } from '../../store/schedule.store';
-import { CONFLICT_CODE_LABELS, CONFLICT_SEVERITY_COLORS, CONFLICT_SEVERITY_LABELS, type ConflictDTO } from '../../models';
+import { CONFLICT_CODE_LABELS, CONFLICT_SEVERITY_COLORS, type ConflictDTO } from '../../models';
 
 @Component({
   selector: 'app-conflict-panel',

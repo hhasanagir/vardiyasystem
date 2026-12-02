@@ -86,7 +86,7 @@ export class RegisterComponent implements OnDestroy {
         this.loading.set(false);
         this.router.navigate(['/app/dashboard']);
       },
-      error: (err) => {
+      error: () => {
         this.error.set('Kayıt başarısız. Lütfen bilgilerinizi kontrol edin.');
         this.loading.set(false);
       }

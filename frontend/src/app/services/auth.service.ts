@@ -3,7 +3,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { isPlatformBrowser } from '@angular/common';
 import { Observable, throwError, BehaviorSubject, from } from 'rxjs';
-import { tap, catchError, filter, take } from 'rxjs/operators';
+import { tap, catchError, take } from 'rxjs/operators';
 import { environment } from '../environments';
 import { User, AuthResponse } from '../domain/models';
 
@@ -96,7 +96,7 @@ export class AuthService {
         this.currentUser.set(user);
         this.scheduleProactiveRefresh(token);
       }
-    } catch (e) {
+    } catch {
       this.clearAuth();
     }
   }
@@ -192,7 +192,7 @@ export class AuthService {
           this.isRefreshing = false;
           this.refreshTokenSubject.next(response.accessToken);
         },
-        error: (err) => {
+        error: () => {
           this.isRefreshing = false;
           this.refreshTokenSubject.next(null);
           this.forceLogout();

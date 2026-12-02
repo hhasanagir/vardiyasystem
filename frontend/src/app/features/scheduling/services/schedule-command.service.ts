@@ -1,13 +1,8 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, switchMap, tap, of, catchError, throwError } from 'rxjs';
+import { Observable, tap, catchError, throwError } from 'rxjs';
 import { ScheduleApiService } from './schedule-api.service';
 import { ScheduleStore } from '../store/schedule.store';
-import type {
-  Schedule,
-  AssignmentDTO,
-  ScheduleStatus,
-  ValidationResult,
-} from '../models';
+import type { Schedule, AssignmentDTO, ValidationResult } from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class ScheduleCommandService {

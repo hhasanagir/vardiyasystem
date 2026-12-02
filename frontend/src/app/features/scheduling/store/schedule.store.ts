@@ -1,13 +1,5 @@
 import { Injectable, signal, computed } from '@angular/core';
-import type {
-  Schedule,
-  AssignmentDTO,
-  ValidationResult,
-  FairnessResult,
-  ConflictDTO,
-  ScheduleStatus,
-  ScheduleError,
-} from '../models';
+import type { Schedule, ValidationResult, FairnessResult, ConflictDTO, ScheduleError } from '../models';
 
 export type ScheduleTab = 'grid' | 'conflicts' | 'validation' | 'fairness' | 'coverage' | 'versions' | 'approval';
 

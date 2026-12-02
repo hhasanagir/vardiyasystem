@@ -2,7 +2,6 @@ import { Component, inject, signal, OnInit, OnDestroy, ChangeDetectionStrategy }
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { AttendanceService } from '../../services/attendance.service';
-import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-floating-actions',

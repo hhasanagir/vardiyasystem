@@ -2,7 +2,7 @@ import { Component, inject, OnInit, signal, computed, ChangeDetectionStrategy } 
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ScheduleStore } from '../../core/state';
-import { getHoliday, getHolidayCountForMonth, isHoliday, HOLIDAY_COLORS } from '../../core/calendar/turkish-holidays';
+import { getHoliday, getHolidayCountForMonth, isHoliday } from '../../core/calendar/turkish-holidays';
 import { ApiService } from '../../services/api.service';
 
 interface OncDeviceRow {
@@ -36,8 +36,6 @@ interface DayColumn {
   holidayType?: string;
   isToday: boolean;
 }
-
-const ONK_COLOR = '#a21caf';
 
 interface TooltipInfo {
   deviceName: string;

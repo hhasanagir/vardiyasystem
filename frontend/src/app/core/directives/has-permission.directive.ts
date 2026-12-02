@@ -10,7 +10,7 @@ export class HasPermissionDirective implements OnInit, OnDestroy {
   private viewContainer = inject(ViewContainerRef);
   private rbac = inject(RbacService);
   private effectRef = effect(() => {
-    const _signal = this.rbac['permissions']();
+    void this.rbac['permissions']();
     if (this.mode === 'any') {
       const perms = this.currentPermission ? [this.currentPermission] : [];
       this.checkPermissions(perms);

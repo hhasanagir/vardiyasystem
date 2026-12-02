@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable, of, catchError, tap, map } from 'rxjs';
+import { Observable, catchError, tap } from 'rxjs';
 import { AuthService } from './auth.service';
 
 @Injectable({
@@ -69,7 +69,6 @@ export class ApiService {
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        const contentDisposition = blob.type;
         const ext = params['format'] || 'xlsx';
         a.download = `export-${Date.now()}.${ext}`;
         a.click();

@@ -1,10 +1,9 @@
-import { Component, inject, OnInit, OnDestroy, signal, computed, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { ScheduleService, MyDayDashboardResponse, MyDayTask } from '../../services/schedule.service';
 import { AttendanceService } from '../../services/attendance.service';
 import { ShiftTasksService } from '../../services/shift-tasks.service';
-import { getShiftTypeLabel } from '../../domain/enums';
 
 @Component({
   selector: 'app-my-day',

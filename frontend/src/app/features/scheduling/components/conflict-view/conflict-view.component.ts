@@ -1,6 +1,6 @@
 import { Component, inject, ChangeDetectionStrategy, computed } from '@angular/core';
 import { ScheduleStore } from '../../store/schedule.store';
-import { isHardConflict, CONFLICT_CODE_LABELS, CONFLICT_SEVERITY_LABELS, type ConflictDTO, type ConflictSeverityLevel } from '../../models';
+import { isHardConflict, CONFLICT_CODE_LABELS, CONFLICT_SEVERITY_LABELS, type ConflictSeverityLevel } from '../../models';
 
 @Component({
   selector: 'app-conflict-view',

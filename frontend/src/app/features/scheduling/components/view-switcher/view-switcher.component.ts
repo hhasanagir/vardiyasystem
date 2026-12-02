@@ -1,7 +1,4 @@
-import { Component, input, output, signal, ChangeDetectionStrategy, computed, inject } from '@angular/core';
-import type { AssignmentDTO } from '../../models';
-import { ScheduleStore } from '../../store/schedule.store';
-import { SHIFT_TYPE_LABELS, SHIFT_TYPE_COLORS } from '../../utils/grid-utils';
+import { Component, output, signal, ChangeDetectionStrategy } from '@angular/core';
 
 export type ViewMode = 'grid' | 'personnel' | 'device' | 'coverage' | 'conflicts' | 'mobile-day';
 

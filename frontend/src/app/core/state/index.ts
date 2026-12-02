@@ -1,16 +1,6 @@
 import { Injectable, signal, computed } from '@angular/core';
-import type {
-  UnitType,
-  ShiftType,
-  ScheduleStatus,
-  GenerationStatus,
-  Schedule,
-  ShiftAssignment,
-  Conflict,
-  HeatmapMetrics,
-  UnitMetrics,
-} from '../../domain';
-import { UnitTypeEnum, ScheduleStatusEnum, GenerationStatusEnum } from '../../domain/enums';
+import type { UnitType, HeatmapMetrics, UnitMetrics } from '../../domain';
+import { UnitTypeEnum } from '../../domain/enums';
 import { UNIT_CONFIG } from '../../domain/rules';
 
 export { ScheduleStore, type PublishedSchedule } from './schedule.store';
