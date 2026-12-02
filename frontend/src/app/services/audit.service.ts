@@ -3,6 +3,44 @@ import { Observable } from 'rxjs';
 import { ApiService } from '../core/api/api.service';
 import type { AuditLogEntry, PaginatedAuditResponse, AuditQueryFilters } from '../domain/models/audit-log';
 
+export interface AuditActionBreakdown {
+  action: string;
+  label: string;
+  count: number;
+}
+
+export interface AuditUserBreakdown {
+  userId: string;
+  userName: string;
+  userEmail: string;
+  count: number;
+}
+
+export interface AuditEntityBreakdown {
+  entityType: string;
+  label: string;
+  count: number;
+}
+
+export interface AuditStatistics {
+  period: { startDate: string; endDate: string };
+  totalLogs: number;
+  flaggedLogs: number;
+  byAction: AuditActionBreakdown[];
+  byUser: AuditUserBreakdown[];
+  byEntity: AuditEntityBreakdown[];
+}
+
+export interface SuspiciousActivity {
+  type: string;
+  severity: 'low' | 'medium' | 'high' | 'critical';
+  message: string;
+  details: Record<string, unknown>;
+  detectedAt: string;
+  userId?: string;
+  userName?: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuditService {
   private api = inject(ApiService);
@@ -23,25 +61,25 @@ export class AuditService {
     return this.api.get<AuditLogEntry[]>(`/audit/entity/${entityType}/${entityId}`);
   }
 
-  getStatistics(startDate: string, endDate: string): Observable<any> {
-    return this.api.get<any>('/audit/statistics', { params: { startDate, endDate } });
+  getStatistics(startDate: string, endDate: string): Observable<AuditStatistics> {
+    return this.api.get<AuditStatistics>('/audit/statistics', { params: { startDate, endDate } });
   }
 
   getFlagged(): Observable<AuditLogEntry[]> {
     return this.api.get<AuditLogEntry[]>('/audit/flagged');
   }
 
-  getSuspicious(userId?: string): Observable<any[]> {
+  getSuspicious(userId?: string): Observable<SuspiciousActivity[]> {
     const params = userId ? { userId } : undefined;
-    return this.api.get<any[]>('/audit/suspicious', { params: params as Record<string, string> });
+    return this.api.get<SuspiciousActivity[]>('/audit/suspicious', { params: params as Record<string, string> });
   }
 
-  flagEntry(id: string, reason: string): Observable<any> {
-    return this.api.post<any>(`/audit/${id}/flag`, { reason });
+  flagEntry(id: string, reason: string): Observable<AuditLogEntry> {
+    return this.api.post<AuditLogEntry>(`/audit/${id}/flag`, { reason });
   }
 
-  unflagEntry(id: string): Observable<any> {
-    return this.api.post<any>(`/audit/${id}/unflag`, {});
+  unflagEntry(id: string): Observable<AuditLogEntry> {
+    return this.api.post<AuditLogEntry>(`/audit/${id}/unflag`, {});
   }
 
   exportCsvUrl(filters?: AuditQueryFilters): string {

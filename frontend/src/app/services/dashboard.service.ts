@@ -47,6 +47,27 @@ export interface DeviceStatus {
   status: 'assigned' | 'missing' | 'partial';
 }
 
+/** Fields consumed from the raw `/devices` payload in the department/device status loads. */
+interface DeviceStatusRow {
+  id: string;
+  name: string;
+  department?: { code?: string };
+  departmentId?: string;
+  isActive?: boolean;
+  todayShifts?: number;
+  assignedShifts?: number;
+  totalShifts?: number;
+}
+
+interface RecentActivityRow {
+  id: string;
+  type: RecentActivity['type'];
+  message: string;
+  timestamp?: string;
+  createdAt?: string;
+  employeeName?: string;
+}
+
 export interface LiveMetrics {
   online: boolean;
   activeConnections?: number;
@@ -250,35 +271,37 @@ export class DashboardService {
   loadDepartmentStatus(): Observable<DepartmentStatus[] | null> {
     const orgId = this.getOrganizationId();
 
-    return this.http.get<any[]>(`${this.apiUrl}/devices?organizationId=${orgId}`, {
+    return this.http.get<DeviceStatusRow[]>(`${this.apiUrl}/devices?organizationId=${orgId}`, {
       headers: this.getHeaders()
     }).pipe(
       map(devices => {
-        const mrDevices = devices.filter((d: any) =>
+        const mrDevices = devices.filter(d =>
           d.department?.code === 'MR' || d.departmentId?.includes('MR')
         );
-        const btDevices = devices.filter((d: any) =>
+        const btDevices = devices.filter(d =>
           d.department?.code === 'BT' || d.departmentId?.includes('BT')
         );
+
+        const activeCount = (rows: DeviceStatusRow[]) => rows.filter(d => d.isActive).length;
 
         return [
           {
             name: 'MR' as const,
             totalDevices: mrDevices.length,
-            assignedToday: mrDevices.filter((d: any) => d.isActive).length,
+            assignedToday: activeCount(mrDevices),
             assignedPercent: mrDevices.length > 0
-              ? Math.round((mrDevices.filter((d: any) => d.isActive).length / mrDevices.length) * 100)
+              ? Math.round((activeCount(mrDevices) / mrDevices.length) * 100)
               : 0,
-            missingCount: Math.max(0, mrDevices.length - mrDevices.filter((d: any) => d.isActive).length)
+            missingCount: Math.max(0, mrDevices.length - activeCount(mrDevices))
           },
           {
             name: 'BT' as const,
             totalDevices: btDevices.length,
-            assignedToday: btDevices.filter((d: any) => d.isActive).length,
+            assignedToday: activeCount(btDevices),
             assignedPercent: btDevices.length > 0
-              ? Math.round((btDevices.filter((d: any) => d.isActive).length / btDevices.length) * 100)
+              ? Math.round((activeCount(btDevices) / btDevices.length) * 100)
               : 0,
-            missingCount: Math.max(0, btDevices.length - btDevices.filter((d: any) => d.isActive).length)
+            missingCount: Math.max(0, btDevices.length - activeCount(btDevices))
           }
         ];
       }),
@@ -299,14 +322,14 @@ export class DashboardService {
   loadRecentActivities(): Observable<RecentActivity[] | null> {
     const orgId = this.getOrganizationId();
 
-    return this.http.get<any[]>(`${this.apiUrl}/schedules/activities?organizationId=${orgId}&limit=10`, {
+    return this.http.get<RecentActivityRow[]>(`${this.apiUrl}/schedules/activities?organizationId=${orgId}&limit=10`, {
       headers: this.getHeaders()
     }).pipe(
-      map(activities => activities.map((a: any) => ({
+      map(activities => activities.map(a => ({
         id: a.id,
         type: a.type,
         message: a.message,
-        timestamp: new Date(a.timestamp || a.createdAt),
+        timestamp: new Date(a.timestamp || a.createdAt || Date.now()),
         employeeName: a.employeeName
       }))),
       tap(activities => {
@@ -325,10 +348,10 @@ export class DashboardService {
   loadDeviceStatus(department: 'MR' | 'BT'): Observable<DeviceStatus[] | null> {
     const orgId = this.getOrganizationId();
 
-    return this.http.get<any[]>(`${this.apiUrl}/devices?organizationId=${orgId}&department=${department}`, {
+    return this.http.get<DeviceStatusRow[]>(`${this.apiUrl}/devices?organizationId=${orgId}&department=${department}`, {
       headers: this.getHeaders()
     }).pipe(
-      map(devices => devices.map((d: any) => ({
+      map(devices => devices.map(d => ({
         id: d.id,
         name: d.name,
         department: department,

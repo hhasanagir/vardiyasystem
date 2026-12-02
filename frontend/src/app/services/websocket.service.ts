@@ -8,7 +8,7 @@ import { NotificationService } from './notification.service';
 export interface ScheduleEvent {
   type: 'generated' | 'updated' | 'deleted';
   timestamp: string;
-  data?: any;
+  data?: unknown;
 }
 
 export interface LockInfo {
@@ -52,7 +52,7 @@ export class WebSocketService implements OnDestroy {
   private connectionStatus = new BehaviorSubject<boolean>(false);
   private scheduleEvents = new Subject<ScheduleEvent>();
   private lockEvents = new Subject<{ action: 'acquired' | 'released' | 'expired'; lock: LockInfo }>();
-  private presenceEvents = new Subject<{ users: any[] }>();
+  private presenceEvents = new Subject<{ users: ViewerInfo[] }>();
   private concurrencyEvents = new Subject<{ conflict: boolean; serverVersion?: number }>();
   private alertEvents = new Subject<{ scheduleId: string; unitId: string }>();
   private notificationEvents = new Subject<WsNotification>();
@@ -254,7 +254,7 @@ export class WebSocketService implements OnDestroy {
     this.socket?.emit('schedule:releaseLock', { scheduleId });
   }
 
-  sendUpdate(scheduleId: string, version: number, changes: any, reason?: string): void {
+  sendUpdate(scheduleId: string, version: number, changes: unknown, reason?: string): void {
     this.socket?.emit('schedule:update', { 
       scheduleId, 
       version, 
@@ -287,7 +287,7 @@ export class WebSocketService implements OnDestroy {
     this.socket?.emit('presence:typing', { scheduleId, isTyping });
   }
 
-  sendCursor(scheduleId: string, position: any): void {
+  sendCursor(scheduleId: string, position: unknown): void {
     this.socket?.emit('presence:cursor', { scheduleId, position });
   }
 
@@ -299,7 +299,7 @@ export class WebSocketService implements OnDestroy {
     });
   }
 
-  emit(event: string, data?: any): void {
+  emit(event: string, data?: unknown): void {
     this.socket?.emit(event, data);
   }
 
