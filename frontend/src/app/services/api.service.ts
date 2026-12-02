@@ -32,7 +32,7 @@ export class ApiService {
     );
   }
 
-  post<T>(path: string, body: any, options?: HttpRequestOptions): Observable<T> {
+  post<T>(path: string, body: unknown, options?: HttpRequestOptions): Observable<T> {
     return this.http.post<T>(`${this.baseUrl}${path}`, body, this.withDefaults(options)).pipe(
       catchError(err => {
         console.error(`API POST ${path} failed:`, err);
@@ -41,7 +41,7 @@ export class ApiService {
     );
   }
 
-  put<T>(path: string, body: any, options?: HttpRequestOptions): Observable<T> {
+  put<T>(path: string, body: unknown, options?: HttpRequestOptions): Observable<T> {
     return this.http.put<T>(`${this.baseUrl}${path}`, body, this.withDefaults(options)).pipe(
       catchError(err => {
         console.error(`API PUT ${path} failed:`, err);
@@ -59,7 +59,7 @@ export class ApiService {
     );
   }
 
-  download(path: string, params: Record<string, any> = {}): Observable<Blob> {
+  download(path: string, params: Record<string, string | number | boolean> = {}): Observable<Blob> {
     return this.http.get(`${this.baseUrl}${path}`, {
       headers: this.getHeaders(),
       params,
@@ -91,7 +91,7 @@ export interface ScheduleApiResponse {
   year: number;
   version: number;
   status: 'draft' | 'published' | 'archived';
-  unit?: any;
+  unit?: unknown;
   assignments: AssignmentApiResponse[];
   createdAt: string;
   updatedAt: string;
@@ -106,8 +106,8 @@ export interface AssignmentApiResponse {
   startTime: string;
   endTime: string;
   isConfirmed: boolean;
-  personnel?: any;
-  device?: any;
+  personnel?: unknown;
+  device?: unknown;
 }
 
 export interface ConflictResponse {
@@ -122,8 +122,8 @@ export interface ConflictResponse {
 
 export interface ValidationResponse {
   isValid: boolean;
-  errors: any[];
-  warnings: any[];
+  errors: unknown[];
+  warnings: unknown[];
   score: number;
 }
 

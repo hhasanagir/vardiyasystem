@@ -1,5 +1,5 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Observable, throwError, catchError, retry, tap, finalize } from 'rxjs';
 import { environment } from '../../environments';
 
@@ -43,15 +43,15 @@ export class ApiService {
     return this.request<T>('GET', endpoint, undefined, options);
   }
 
-  post<T>(endpoint: string, body: any, options?: RequestOptions): Observable<T> {
+  post<T>(endpoint: string, body: unknown, options?: RequestOptions): Observable<T> {
     return this.request<T>('POST', endpoint, body, options);
   }
 
-  put<T>(endpoint: string, body: any, options?: RequestOptions): Observable<T> {
+  put<T>(endpoint: string, body: unknown, options?: RequestOptions): Observable<T> {
     return this.request<T>('PUT', endpoint, body, options);
   }
 
-  patch<T>(endpoint: string, body: any, options?: RequestOptions): Observable<T> {
+  patch<T>(endpoint: string, body: unknown, options?: RequestOptions): Observable<T> {
     return this.request<T>('PATCH', endpoint, body, options);
   }
 
@@ -62,7 +62,7 @@ export class ApiService {
   private request<T>(
     method: string,
     endpoint: string,
-    body?: any,
+    body?: unknown,
     options?: RequestOptions
   ): Observable<T> {
     this.isLoading.set(true);
@@ -71,7 +71,7 @@ export class ApiService {
     const url = this.buildUrl(endpoint, options?.params);
     const httpOptions = this.buildOptions(options);
 
-    let response$: Observable<any>;
+    let response$: Observable<T>;
 
     switch (method) {
       case 'GET':
@@ -125,16 +125,8 @@ export class ApiService {
     return url;
   }
 
-  private buildOptions(options?: RequestOptions): any {
-    const httpOptions: any = {
-      headers: options?.headers,
-    };
-
-    if (options?.observe === 'response') {
-      httpOptions.observe = 'response';
-    }
-
-    return httpOptions;
+  private buildOptions(options?: RequestOptions): { headers?: HttpHeaders } {
+    return { headers: options?.headers };
   }
 
   private handleError(error: HttpErrorResponse, options?: RequestOptions): Observable<never> {
@@ -188,14 +180,13 @@ export class ApiService {
 
 export interface RequestOptions {
   params?: Record<string, string>;
-  headers?: any;
-  observe?: 'body' | 'response';
+  headers?: HttpHeaders;
   retry?: {
     count: number;
     delay: number;
   };
   silent?: boolean;
-  onSuccess?: (data: any) => void;
+  onSuccess?: (data: unknown) => void;
   onError?: (error: ApiError) => void;
   onComplete?: () => void;
 }
