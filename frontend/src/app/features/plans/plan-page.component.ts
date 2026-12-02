@@ -29,6 +29,7 @@ import type {
   DeviceInfo,
   DragAssignment,
   DragState,
+  PlanAssignment,
   UnitPlanConfig,
   ValidationWarning,
   ViewState,
@@ -53,10 +54,10 @@ const UNIT_PLAN_CONFIGS: Record<string, UnitPlanConfig> = {
   mr: {
     accentColor: '#3b82f6',
     metricDefs: [
-      { key: 'totalSlots', label: 'Toplam Slot', calc: (_, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); const totalShiftsPerDay = (vs.deviceShiftConfig || []).reduce((sum, d) => { const types = new Set(d.shifts.map((s: any) => `${s.type}|${s.personnelType || 'default'}`)); return sum + Math.max(types.size, 1); }, 0) || dev * 2; return dim * totalShiftsPerDay; } },
+      { key: 'totalSlots', label: 'Toplam Slot', calc: (_, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); const totalShiftsPerDay = (vs.deviceShiftConfig || []).reduce((sum, d) => { const types = new Set(d.shifts.map((s) => `${s.type}|${s.personnelType || 'default'}`)); return sum + Math.max(types.size, 1); }, 0) || dev * 2; return dim * totalShiftsPerDay; } },
       { key: 'assigned', label: 'Atanmış', calc: (a) => a.length },
-      { key: 'unassigned', label: 'Atanmamış', calc: (a, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); const totalShiftsPerDay = (vs.deviceShiftConfig || []).reduce((sum, d) => { const types = new Set(d.shifts.map((s: any) => `${s.type}|${s.personnelType || 'default'}`)); return sum + Math.max(types.size, 1); }, 0) || dev * 2; return dim * totalShiftsPerDay - a.length; } },
-      { key: 'occupancyPct', label: 'Doluluk', calc: (a, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); const totalShiftsPerDay = (vs.deviceShiftConfig || []).reduce((sum, d) => { const types = new Set(d.shifts.map((s: any) => `${s.type}|${s.personnelType || 'default'}`)); return sum + Math.max(types.size, 1); }, 0) || dev * 2; const tot = dim * totalShiftsPerDay; return tot > 0 ? Math.round((a.length / tot) * 100) : 0; }, formatter: (v) => `${v}%` },
+      { key: 'unassigned', label: 'Atanmamış', calc: (a, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); const totalShiftsPerDay = (vs.deviceShiftConfig || []).reduce((sum, d) => { const types = new Set(d.shifts.map((s) => `${s.type}|${s.personnelType || 'default'}`)); return sum + Math.max(types.size, 1); }, 0) || dev * 2; return dim * totalShiftsPerDay - a.length; } },
+      { key: 'occupancyPct', label: 'Doluluk', calc: (a, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); const totalShiftsPerDay = (vs.deviceShiftConfig || []).reduce((sum, d) => { const types = new Set(d.shifts.map((s) => `${s.type}|${s.personnelType || 'default'}`)); return sum + Math.max(types.size, 1); }, 0) || dev * 2; const tot = dim * totalShiftsPerDay; return tot > 0 ? Math.round((a.length / tot) * 100) : 0; }, formatter: (v) => `${v}%` },
       { key: 'criticalGaps', label: 'Kritik Boşluk', calc: (a) => { const today = new Date().toISOString().split('T')[0]; const three = new Date(Date.now() + 3*86400000).toISOString().split('T')[0]; const near = a.filter(x => x.date >= today && x.date <= three).length; return Math.max(0, near - a.length); } },
       { key: 'holidayCount', label: 'Tatil Günü', calc: (_, __, vs) => getHolidayCountForMonth(vs.year, vs.month), formatter: (v) => `${v} gün` },
     ],
@@ -75,15 +76,15 @@ const UNIT_PLAN_CONFIGS: Record<string, UnitPlanConfig> = {
   bt: {
     accentColor: '#06b6d4',
     metricDefs: [
-      { key: 'contrastRate', label: 'Kontrastlı Çekim', calc: (a) => { const contr = a.filter(x => (x as any).protocol?.includes('kontrast')).length; return a.length > 0 ? Math.round((contr / a.length) * 100) : 0; }, formatter: (v) => `${v}%` },
-      { key: 'emergencyDensity', label: 'Acil Vaka', calc: (a) => a.filter(x => (x as any).protocol?.includes('acil')).length },
-      { key: 'usageRate', label: 'Kullanım', calc: (a, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); const totalShiftsPerDay = (vs.deviceShiftConfig || []).reduce((sum, d) => { const types = new Set(d.shifts.map((s: any) => `${s.type}|${s.personnelType || 'default'}`)); return sum + Math.max(types.size, 1); }, 0) || dev * 2; const tot = dim * totalShiftsPerDay; return tot > 0 ? Math.round((a.length / tot) * 100) : 0; }, formatter: (v) => `${v}%` },
-      { key: 'emptyAlarm', label: 'Boş Slot Alarmı', calc: (a, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); const totalShiftsPerDay = (vs.deviceShiftConfig || []).reduce((sum, d) => { const types = new Set(d.shifts.map((s: any) => `${s.type}|${s.personnelType || 'default'}`)); return sum + Math.max(types.size, 1); }, 0) || dev * 2; return Math.max(0, dim * totalShiftsPerDay - a.length); } },
+      { key: 'contrastRate', label: 'Kontrastlı Çekim', calc: (a) => { const contr = a.filter(x => x.protocol?.includes('kontrast')).length; return a.length > 0 ? Math.round((contr / a.length) * 100) : 0; }, formatter: (v) => `${v}%` },
+      { key: 'emergencyDensity', label: 'Acil Vaka', calc: (a) => a.filter(x => x.protocol?.includes('acil')).length },
+      { key: 'usageRate', label: 'Kullanım', calc: (a, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); const totalShiftsPerDay = (vs.deviceShiftConfig || []).reduce((sum, d) => { const types = new Set(d.shifts.map((s) => `${s.type}|${s.personnelType || 'default'}`)); return sum + Math.max(types.size, 1); }, 0) || dev * 2; const tot = dim * totalShiftsPerDay; return tot > 0 ? Math.round((a.length / tot) * 100) : 0; }, formatter: (v) => `${v}%` },
+      { key: 'emptyAlarm', label: 'Boş Slot Alarmı', calc: (a, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); const totalShiftsPerDay = (vs.deviceShiftConfig || []).reduce((sum, d) => { const types = new Set(d.shifts.map((s) => `${s.type}|${s.personnelType || 'default'}`)); return sum + Math.max(types.size, 1); }, 0) || dev * 2; return Math.max(0, dim * totalShiftsPerDay - a.length); } },
       { key: 'holidayCount', label: 'Tatil Günü', calc: (_, __, vs) => getHolidayCountForMonth(vs.year, vs.month), formatter: (v) => `${v} gün` },
     ],
     tooltipExtraFields: [
-      { key: 'protocol', label: 'Protokol', get: (a) => (a as any).protocol || 'Standart' },
-      { key: 'contrast', label: 'Kontrast', get: (a) => (a as any).contrastRequired ? 'Gerekli' : 'Yok' },
+      { key: 'protocol', label: 'Protokol', get: (a) => a.protocol || 'Standart' },
+      { key: 'contrast', label: 'Kontrast', get: (a) => a.contrastRequired ? 'Gerekli' : 'Yok' },
       { key: 'avgDuration', label: 'Ort. Süre', get: () => '~12dk' },
     ],
     legendItems: [
@@ -102,14 +103,14 @@ const UNIT_PLAN_CONFIGS: Record<string, UnitPlanConfig> = {
     accentColor: '#f59e0b',
     metricDefs: [
       { key: 'dailyThroughput', label: 'Hasta Throughput', calc: (a) => a.length },
-      { key: 'portableDensity', label: 'Portable Çekim', calc: (a) => a.filter(x => (x as any).equipment === 'portable').length },
+      { key: 'portableDensity', label: 'Portable Çekim', calc: (a) => a.filter(x => x.equipment === 'portable').length },
       { key: 'serviceDist', label: 'Servis Dağılımı', calc: (a) => Math.round(a.length / Math.max(1, new Set(a.map(x => x.deviceId)).size)) },
       { key: 'waitTime', label: 'Bekleme Süresi', calc: () => 0, formatter: () => '~0dk' },
       { key: 'holidayCount', label: 'Tatil Günü', calc: (_, __, vs) => getHolidayCountForMonth(vs.year, vs.month), formatter: (v) => `${v} gün` },
     ],
     tooltipExtraFields: [
-      { key: 'equipment', label: 'Ekipman', get: (a) => (a as any).equipment === 'portable' ? 'Portable' : 'Sabit' },
-      { key: 'location', label: 'Lokasyon', get: (a) => (a as any).location || 'Ana Bölüm' },
+      { key: 'equipment', label: 'Ekipman', get: (a) => a.equipment === 'portable' ? 'Portable' : 'Sabit' },
+      { key: 'location', label: 'Lokasyon', get: (a) => a.location || 'Ana Bölüm' },
       { key: 'estDuration', label: 'Tahmini Süre', get: () => '~8dk' },
     ],
     legendItems: [
@@ -128,15 +129,15 @@ const UNIT_PLAN_CONFIGS: Record<string, UnitPlanConfig> = {
     accentColor: '#10b981',
     metricDefs: [
       { key: 'radioSlotUsage', label: 'Radyofarmasötik Slot', calc: (a) => a.length },
-      { key: 'delayedTracking', label: 'Gecikmeli Çekim', calc: (a) => a.filter(x => (x as any).status === 'delayed').length },
-      { key: 'prepStatus', label: 'Hasta Hazırlık', calc: (a) => { const ready = a.filter(x => (x as any).prepStatus === 'ready').length; return a.length > 0 ? Math.round((ready / a.length) * 100) : 0; }, formatter: (v) => `${v}%` },
+      { key: 'delayedTracking', label: 'Gecikmeli Çekim', calc: (a) => a.filter(x => x.status === 'delayed').length },
+      { key: 'prepStatus', label: 'Hasta Hazırlık', calc: (a) => { const ready = a.filter(x => x.prepStatus === 'ready').length; return a.length > 0 ? Math.round((ready / a.length) * 100) : 0; }, formatter: (v) => `${v}%` },
       { key: 'criticalGap', label: 'Kritik Boşluk', calc: (a, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); return Math.max(0, dim * dev - a.length); } },
       { key: 'holidayCount', label: 'Tatil Günü', calc: (_, __, vs) => getHolidayCountForMonth(vs.year, vs.month), formatter: (v) => `${v} gün` },
     ],
     tooltipExtraFields: [
-      { key: 'isotope', label: 'İzotop', get: (a) => (a as any).isotope || 'Tc-99m' },
-      { key: 'waitTime', label: 'Bekleme', get: (a) => (a as any).waitTime || '~30dk' },
-      { key: 'prepReady', label: 'Hazırlık', get: (a) => (a as any).prepStatus === 'ready' ? 'Hazır' : 'Beklemede' },
+      { key: 'isotope', label: 'İzotop', get: (a) => a.isotope || 'Tc-99m' },
+      { key: 'waitTime', label: 'Bekleme', get: (a) => a.waitTime || '~30dk' },
+      { key: 'prepReady', label: 'Hazırlık', get: (a) => a.prepStatus === 'ready' ? 'Hazır' : 'Beklemede' },
     ],
     legendItems: [
       { label: 'Sintigrafi', cssClass: 'sintigrafi-swatch' },
@@ -177,7 +178,7 @@ const UNIT_PLAN_CONFIGS: Record<string, UnitPlanConfig> = {
     metricDefs: [
       { key: 'totalSlots', label: 'Toplam Slot', calc: (_, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); return dim * dev * 2; } },
       { key: 'assigned', label: 'Atanmış', calc: (a) => a.length },
-      { key: 'emergencyDensity', label: 'Acil Vaka', calc: (a) => a.filter(x => (x as any).protocol?.includes('acil')).length },
+      { key: 'emergencyDensity', label: 'Acil Vaka', calc: (a) => a.filter(x => x.protocol?.includes('acil')).length },
       { key: 'occupancyPct', label: 'Doluluk', calc: (a, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); const tot = dim * dev * 2; return tot > 0 ? Math.round((a.length / tot) * 100) : 0; }, formatter: (v) => `${v}%` },
       { key: 'holidayCount', label: 'Tatil Günü', calc: (_, __, vs) => getHolidayCountForMonth(vs.year, vs.month), formatter: (v) => `${v} gün` },
     ],
@@ -200,7 +201,7 @@ const UNIT_PLAN_CONFIGS: Record<string, UnitPlanConfig> = {
       { key: 'totalSlots', label: 'Toplam Slot', calc: (_, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); return dim * dev * 2; } },
       { key: 'assigned', label: 'Atanmış', calc: (a) => a.length },
       { key: 'occupancyPct', label: 'Doluluk', calc: (a, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); const tot = dim * dev * 2; return tot > 0 ? Math.round((a.length / tot) * 100) : 0; }, formatter: (v) => `${v}%` },
-      { key: 'screeningRate', label: 'Tarama Oranı', calc: (a) => a.length > 0 ? Math.round((a.filter(x => (x as any).protocol?.includes('tarama')).length / a.length) * 100) : 0, formatter: (v) => `${v}%` },
+      { key: 'screeningRate', label: 'Tarama Oranı', calc: (a) => a.length > 0 ? Math.round((a.filter(x => x.protocol?.includes('tarama')).length / a.length) * 100) : 0, formatter: (v) => `${v}%` },
       { key: 'holidayCount', label: 'Tatil Günü', calc: (_, __, vs) => getHolidayCountForMonth(vs.year, vs.month), formatter: (v) => `${v} gün` },
     ],
     tooltipExtraFields: [],
@@ -242,7 +243,7 @@ const UNIT_PLAN_CONFIGS: Record<string, UnitPlanConfig> = {
       { key: 'totalSlots', label: 'Toplam Slot', calc: (_, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); return dim * dev * 2; } },
       { key: 'assigned', label: 'Atanmış', calc: (a) => a.length },
       { key: 'occupancyPct', label: 'Doluluk', calc: (a, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); const tot = dim * dev * 2; return tot > 0 ? Math.round((a.length / tot) * 100) : 0; }, formatter: (v) => `${v}%` },
-      { key: 'contrastUsage', label: 'Kontrastlı', calc: (a) => a.filter(x => (x as any).protocol?.includes('kontrast')).length },
+      { key: 'contrastUsage', label: 'Kontrastlı', calc: (a) => a.filter(x => x.protocol?.includes('kontrast')).length },
       { key: 'holidayCount', label: 'Tatil Günü', calc: (_, __, vs) => getHolidayCountForMonth(vs.year, vs.month), formatter: (v) => `${v} gün` },
     ],
     tooltipExtraFields: [],
@@ -263,7 +264,7 @@ const UNIT_PLAN_CONFIGS: Record<string, UnitPlanConfig> = {
     metricDefs: [
       { key: 'totalSlots', label: 'Toplam Slot', calc: (_, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); return dim * dev * 2; } },
       { key: 'assigned', label: 'Atanmış', calc: (a) => a.length },
-      { key: 'fdgPrep', label: 'FDG Hazırlık', calc: (a) => a.filter(x => (x as any).protocol?.includes('fdg')).length },
+      { key: 'fdgPrep', label: 'FDG Hazırlık', calc: (a) => a.filter(x => x.protocol?.includes('fdg')).length },
       { key: 'occupancyPct', label: 'Doluluk', calc: (a, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); const tot = dim * dev * 2; return tot > 0 ? Math.round((a.length / tot) * 100) : 0; }, formatter: (v) => `${v}%` },
       { key: 'holidayCount', label: 'Tatil Günü', calc: (_, __, vs) => getHolidayCountForMonth(vs.year, vs.month), formatter: (v) => `${v} gün` },
     ],
@@ -347,7 +348,7 @@ const UNIT_PLAN_CONFIGS: Record<string, UnitPlanConfig> = {
       { key: 'totalSlots', label: 'Toplam Slot', calc: (_, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); return dim * dev * 2; } },
       { key: 'assigned', label: 'Atanmış', calc: (a) => a.length },
       { key: 'occupancyPct', label: 'Doluluk', calc: (a, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); const tot = dim * dev * 2; return tot > 0 ? Math.round((a.length / tot) * 100) : 0; }, formatter: (v) => `${v}%` },
-      { key: 'portableRate', label: 'Portable', calc: (a) => a.filter(x => (x as any).equipment === 'portable').length },
+      { key: 'portableRate', label: 'Portable', calc: (a) => a.filter(x => x.equipment === 'portable').length },
       { key: 'holidayCount', label: 'Tatil Günü', calc: (_, __, vs) => getHolidayCountForMonth(vs.year, vs.month), formatter: (v) => `${v} gün` },
     ],
     tooltipExtraFields: [],
@@ -368,7 +369,7 @@ const UNIT_PLAN_CONFIGS: Record<string, UnitPlanConfig> = {
     metricDefs: [
       { key: 'totalSlots', label: 'Toplam Fraksiyon', calc: (_, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); return dim * dev * 2; } },
       { key: 'assigned', label: 'Planlanan', calc: (a) => a.length },
-      { key: 'occupancyPct', label: 'Doluluk', calc: (a, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); const totalShiftsPerDay = (vs.deviceShiftConfig || []).reduce((sum, d) => { const types = new Set(d.shifts.map((s: any) => `${s.type}|${s.personnelType || 'default'}`)); return sum + Math.max(types.size, 1); }, 0) || dev * 2; const tot = dim * totalShiftsPerDay; return tot > 0 ? Math.round((a.length / tot) * 100) : 0; }, formatter: (v) => `${v}%` },
+      { key: 'occupancyPct', label: 'Doluluk', calc: (a, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); const totalShiftsPerDay = (vs.deviceShiftConfig || []).reduce((sum, d) => { const types = new Set(d.shifts.map((s) => `${s.type}|${s.personnelType || 'default'}`)); return sum + Math.max(types.size, 1); }, 0) || dev * 2; const tot = dim * totalShiftsPerDay; return tot > 0 ? Math.round((a.length / tot) * 100) : 0; }, formatter: (v) => `${v}%` },
       { key: 'criticalGaps', label: 'Kritik Boşluk', calc: (a) => { const today = new Date().toISOString().split('T')[0]; const three = new Date(Date.now() + 3*86400000).toISOString().split('T')[0]; const near = a.filter(x => x.date >= today && x.date <= three).length; return Math.max(0, near - a.length); } },
       { key: 'holidayCount', label: 'Tatil Günü', calc: (_, __, vs) => getHolidayCountForMonth(vs.year, vs.month), formatter: (v) => `${v} gün` },
     ],
@@ -387,9 +388,9 @@ const UNIT_PLAN_CONFIGS: Record<string, UnitPlanConfig> = {
   supervizor: {
     accentColor: '#8b5cf6',
     metricDefs: [
-      { key: 'totalSlots', label: 'Toplam Slot', calc: (_, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); const shiftsPerDay = (vs.deviceShiftConfig || []).reduce((sum, d) => { const types = new Set(d.shifts.map((s: any) => `${s.type}|${s.personnelType || 'default'}`)); return sum + Math.max(types.size, 1); }, 0) || dev * 2; return dim * shiftsPerDay; } },
+      { key: 'totalSlots', label: 'Toplam Slot', calc: (_, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); const shiftsPerDay = (vs.deviceShiftConfig || []).reduce((sum, d) => { const types = new Set(d.shifts.map((s) => `${s.type}|${s.personnelType || 'default'}`)); return sum + Math.max(types.size, 1); }, 0) || dev * 2; return dim * shiftsPerDay; } },
       { key: 'assigned', label: 'Atanmış', calc: (a) => a.length },
-      { key: 'occupancyPct', label: 'Doluluk', calc: (a, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); const shiftsPerDay = (vs.deviceShiftConfig || []).reduce((sum, d) => { const types = new Set(d.shifts.map((s: any) => `${s.type}|${s.personnelType || 'default'}`)); return sum + Math.max(types.size, 1); }, 0) || dev * 2; const tot = dim * shiftsPerDay; return tot > 0 ? Math.round((a.length / tot) * 100) : 0; }, formatter: (v) => `${v}%` },
+      { key: 'occupancyPct', label: 'Doluluk', calc: (a, dev, vs) => { const dim = new Date(vs.year, vs.month, 0).getDate(); const shiftsPerDay = (vs.deviceShiftConfig || []).reduce((sum, d) => { const types = new Set(d.shifts.map((s) => `${s.type}|${s.personnelType || 'default'}`)); return sum + Math.max(types.size, 1); }, 0) || dev * 2; const tot = dim * shiftsPerDay; return tot > 0 ? Math.round((a.length / tot) * 100) : 0; }, formatter: (v) => `${v}%` },
       { key: 'criticalGaps', label: 'Kritik Boşluk', calc: (a) => { const today = new Date().toISOString().split('T')[0]; const three = new Date(Date.now() + 3*86400000).toISOString().split('T')[0]; const near = a.filter(x => x.date >= today && x.date <= three).length; return Math.max(0, near - a.length); } },
       { key: 'holidayCount', label: 'Tatil Günü', calc: (_, __, vs) => getHolidayCountForMonth(vs.year, vs.month), formatter: (v) => `${v} gün` },
     ],
@@ -407,9 +408,9 @@ const UNIT_PLAN_CONFIGS: Record<string, UnitPlanConfig> = {
 
 };
 
-function computeFairnessScore(assignments: ShiftAssignment[]): number {
+function computeFairnessScore(assignments: PlanAssignment[]): number {
   if (assignments.length === 0) return 100;
-  const keyOf = (a: ShiftAssignment) => a.personnelId || a.personnelName || 'Bilinmeyen';
+  const keyOf = (a: PlanAssignment) => a.personnelId || a.personnelName || 'Bilinmeyen';
   const totals = new Map<string, number>();
   const nights = new Map<string, number>();
   for (const a of assignments) {
@@ -1289,7 +1290,7 @@ export class PlanPageComponent implements OnInit, OnDestroy {
   onDragEnd(): void { this.dragState.set({ isDragging: false, sourceAssignment: null, targetSlot: null, isValid: false }); }
 
   ngOnInit(): void {
-    this.route.data.pipe(takeUntil(this.destroy$)).subscribe((data: any) => {
+    this.route.data.pipe(takeUntil(this.destroy$)).subscribe((data) => {
       const routeUnit = data?.['unit'] as UnitType | undefined;
       if (routeUnit && routeUnit !== this.selectedUnit()) {
         this.selectedUnit.set(routeUnit);
@@ -1326,7 +1327,7 @@ export class PlanPageComponent implements OnInit, OnDestroy {
         if (schedule && schedule.id) {
           this.lastUpdated = new Date();
           this.viewState.set({ status: 'success', schedule });
-          this.scheduleStore.setSchedule({ id: schedule.id, unit: schedule.unit, month: schedule.month, year: schedule.year, status: schedule.status as any, assignments: schedule.assignments.map(a => ({ ...a })), version: schedule.version, createdAt: schedule.createdAt ? new Date(schedule.createdAt) : new Date(), updatedAt: schedule.updatedAt ? new Date(schedule.updatedAt) : new Date() });
+          this.scheduleStore.setSchedule({ id: schedule.id, unit: schedule.unit, month: schedule.month, year: schedule.year, status: schedule.status, assignments: schedule.assignments.map(a => ({ ...a })), version: schedule.version, createdAt: schedule.createdAt ? new Date(schedule.createdAt) : new Date(), updatedAt: schedule.updatedAt ? new Date(schedule.updatedAt) : new Date() });
           this.loadDeviceOffDates(schedule.id);
           this.canManageDeviceOff.set(this.authz.canMutate('device', 'off'));
           this.alertsLoading.set(true);

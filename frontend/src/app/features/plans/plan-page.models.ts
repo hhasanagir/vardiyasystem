@@ -39,6 +39,18 @@ export interface DeviceShiftInfo {
   personnelType: string | null;
 }
 
+/** Assignment fields the plan page reads for unit-specific KPI/tooltip metadata. */
+export type PlanAssignment = Omit<ShiftAssignment, 'status'> & {
+  status?: ShiftAssignment['status'] | 'delayed';
+  protocol?: string;
+  contrastRequired?: boolean;
+  equipment?: string;
+  location?: string;
+  prepStatus?: string;
+  isotope?: string;
+  waitTime?: string;
+};
+
 export interface DeviceInfo {
   id: string;
   code: string;
@@ -69,10 +81,10 @@ export interface UnitPlanConfig {
   metricDefs: Array<{
     key: string;
     label: string;
-    calc: (assignments: ShiftAssignment[], devices: number, vs: ScheduleResponse) => number;
+    calc: (assignments: PlanAssignment[], devices: number, vs: ScheduleResponse) => number;
     formatter?: (v: number) => string;
   }>;
-  tooltipExtraFields: Array<{ key: string; label: string; get: (a: ShiftAssignment) => string }>;
+  tooltipExtraFields: Array<{ key: string; label: string; get: (a: PlanAssignment) => string }>;
   legendItems: Array<{ label: string; cssClass: string }>;
   onboardingHint: string;
   compactLayout: boolean;
