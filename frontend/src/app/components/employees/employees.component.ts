@@ -497,12 +497,12 @@ export class EmployeesComponent implements OnInit, OnDestroy {
     }
   }
 
-  private sanitizeUpdatePayload(data: Record<string, any>): Record<string, any> {
-    const cleaned: Record<string, any> = {};
+  private sanitizeUpdatePayload<T extends Record<string, unknown>>(data: T): Partial<T> {
+    const cleaned: Partial<T> = {};
     for (const [key, value] of Object.entries(data)) {
       if (value === '' || value === null || value === undefined) continue;
       if (Array.isArray(value) && value.length === 0) continue;
-      cleaned[key] = value;
+      cleaned[key as keyof T] = value as T[keyof T];
     }
     return cleaned;
   }

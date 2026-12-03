@@ -1,10 +1,12 @@
 import { Component, inject, OnInit, OnDestroy, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { HandoverNotesService, HandoverNote, CreateHandoverNotePayload } from '../../services/handover-notes.service';
 import { WebSocketService } from '../../services/websocket.service';
 import { AuthService } from '../../services/auth.service';
 import { DeviceApiService, Device } from '../../core/api/device-api.service';
+import type { UnitType } from '../../domain/enums';
 
 @Component({
   selector: 'app-handover-notes',
@@ -297,7 +299,7 @@ export class HandoverNotesComponent implements OnInit, OnDestroy {
   protected notes = signal<HandoverNote[]>([]);
   protected unreadCount = signal(0);
   protected expandedId = signal<string | null>(null);
-  private wsSub: any = null;
+  private wsSub: Subscription | null = null;
 
   protected filterStatus = signal('');
   protected filterPriority = signal('');
@@ -316,7 +318,7 @@ export class HandoverNotesComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.refresh();
     this.loadDevices();
-    this.wsSub = this.wsService.on<any>('handover-note:new').subscribe(() => {
+    this.wsSub = this.wsService.on<unknown>('handover-note:new').subscribe(() => {
       this.refresh();
     });
   }
@@ -353,7 +355,7 @@ export class HandoverNotesComponent implements OnInit, OnDestroy {
   private loadDevices() {
     const user = this.currentUser();
     if (!user?.unitId) return;
-    this.deviceApi.getDevicesForUnit(user.unitId as any).subscribe({
+    this.deviceApi.getDevicesForUnit(user.unitId as UnitType).subscribe({
       next: (devices) => this.devices.set(devices),
       error: () => {},
     });

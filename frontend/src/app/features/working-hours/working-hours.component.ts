@@ -2,7 +2,7 @@ import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { ScheduleService } from '../../services/schedule.service';
+import { ScheduleService, type WorkingHoursResponse } from '../../services/schedule.service';
 
 interface PersonnelHours {
   personnelId: string;
@@ -425,7 +425,7 @@ export class WorkingHoursComponent implements OnInit {
   private readonly scheduleApi = inject(ScheduleService);
 
   readonly loading = signal(false);
-  readonly data = signal<any>(null);
+  readonly data = signal<WorkingHoursResponse | null>(null);
   readonly selectedMonth = signal(new Date().getMonth() + 1);
   readonly selectedYear = signal(new Date().getFullYear());
   readonly selectedUnit = signal('');
@@ -463,10 +463,10 @@ export class WorkingHoursComponent implements OnInit {
 
   ngOnInit() { this.loadData(); }
 
-  onFilterChange(value: any, type: 'month' | 'year' | 'unit'): void {
-    if (type === 'month') this.selectedMonth.set(+value);
-    else if (type === 'year') this.selectedYear.set(+value);
-    else this.selectedUnit.set(value);
+  onFilterChange(value: string | number, type: 'month' | 'year' | 'unit'): void {
+    if (type === 'month') this.selectedMonth.set(Number(value));
+    else if (type === 'year') this.selectedYear.set(Number(value));
+    else this.selectedUnit.set(String(value));
     this.loadData();
   }
 
@@ -517,12 +517,12 @@ export class WorkingHoursComponent implements OnInit {
     });
   }
 
-  unitSum(unitId: string, field: string): number {
+  unitSum(unitId: string, field: keyof PersonnelHours['shifts']): number {
     return this.personnelData()
       .filter((p: PersonnelHours) => p.unitId === unitId)
       .reduce((s: number, p: PersonnelHours) => {
         if (field === 'off') return s + p.shifts.off + p.shifts.leave;
-        return s + ((p.shifts as any)[field] || 0);
+        return s + (p.shifts[field] || 0);
       }, 0);
   }
 

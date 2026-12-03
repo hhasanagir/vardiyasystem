@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject, takeUntil, finalize, catchError, of } from 'rxjs';
 import { RouterModule } from '@angular/router';
-import { AuditService } from '../../services/audit.service';
+import { AuditService, type SuspiciousActivity } from '../../services/audit.service';
 import { NotificationService } from '../../services/notification.service';
 import type { AuditLogEntry, AuditQueryFilters, AuditStatistics } from '../../domain/models/audit-log';
 
@@ -446,7 +446,7 @@ export class AuditCenterComponent implements OnInit, OnDestroy {
   entries = signal<AuditLogEntry[]>([]);
   paginatedData = signal<{ data: AuditLogEntry[]; total: number; pages: number } | null>(null);
   statistics = signal<AuditStatistics | null>(null);
-  suspicious = signal<any[]>([]);
+  suspicious = signal<SuspiciousActivity[]>([]);
   isLoading = signal(false);
   selectedEntry = signal<AuditLogEntry | null>(null);
   showFlagInput = signal(false);
@@ -560,7 +560,7 @@ export class AuditCenterComponent implements OnInit, OnDestroy {
           .pipe(catchError(() => of(null)))
           .subscribe(() => {
             entry.isFlagged = true;
-            (entry as any).flagReason = reason;
+            entry.flagReason = reason;
             this.entries.update(e => [...e]);
             this.notification.success('İşaretlendi', 'Kayıt işaretlendi.');
           });
@@ -574,7 +574,7 @@ export class AuditCenterComponent implements OnInit, OnDestroy {
       .pipe(catchError(() => of(null)))
       .subscribe(() => {
         entry.isFlagged = true;
-        (entry as any).flagReason = this.flagReason;
+        entry.flagReason = this.flagReason;
         this.entries.update(e => [...e]);
         this.selectedEntry.set({ ...entry });
         this.showFlagInput.set(false);
