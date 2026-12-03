@@ -1,7 +1,7 @@
 import { Component, inject, signal, computed, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Subject, takeUntil } from 'rxjs';
-import { ScheduleService } from '../../services/schedule.service';
+import { ScheduleService, type AnalyticsOverview } from '../../services/schedule.service';
 
 interface OverviewUnit {
   unit: string;
@@ -508,9 +508,9 @@ export class PerformanceComponent implements OnInit, OnDestroy {
       .format(new Date(year, month - 1, 1));
   }
 
-  private toOverview(raw: any): OverviewResponse {
-    const occupied = Array.isArray(raw?.unitOccupancy) ? raw.unitOccupancy : [];
-    const night = Array.isArray(raw?.nightDistribution) ? raw.nightDistribution : [];
+  private toOverview(raw: AnalyticsOverview | null): OverviewResponse {
+    const occupied = (Array.isArray(raw?.unitOccupancy) ? raw.unitOccupancy : []) as Array<AnalyticsOverview['unitOccupancy'][number] & { name?: string }>;
+    const night = (Array.isArray(raw?.nightDistribution) ? raw.nightDistribution : []) as Array<AnalyticsOverview['nightDistribution'][number] & { name?: string }>;
     const u = new Map<string, OverviewUnit>();
     for (const o of occupied) {
       const key = o.unit || o.name || '';
@@ -544,15 +544,15 @@ export class PerformanceComponent implements OnInit, OnDestroy {
       u.set(key, entry);
     }
     return {
-      period: raw?.period || '',
+      period: raw?.period ? `${raw.period.month}/${raw.period.year}` : '',
       totalPersonnel: Number(raw?.totalPersonnel) || 0,
       totalShifts: Number(raw?.totalShifts) || 0,
       monthlyOvertime: Number(raw?.monthlyOvertime) || 0,
       nightShiftRatio: Number(raw?.nightShiftRatio) || 0,
       missingShifts: Number(raw?.missingShifts) || 0,
       busiestUnit: raw?.busiestUnit || '',
-      unitOccupancy: occupied,
-      nightDistribution: night,
+      unitOccupancy: occupied.map(o => ({ unit: o.unit, name: o.name || o.unit, rate: Number(o.rate) || 0, assigned: Number(o.assigned) || 0, total: Number(o.total) || 0 })),
+      nightDistribution: night.map(n => ({ unit: n.unit, name: n.name || n.unit, night: Number(n.night) || 0, day: Number(n.day) || 0, evening: Number(n.evening) || 0 })),
       daysInMonth: Number(raw?.daysInMonth) || 0,
     };
   }

@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Subject, forkJoin, of } from 'rxjs';
 import { catchError, takeUntil } from 'rxjs/operators';
 import { ApiService } from '../../services/api.service';
-import { ScheduleService } from '../../services/schedule.service';
+import { ScheduleService, type AnalyticsWorkloadRow } from '../../services/schedule.service';
 
 interface PersonnelFairness {
   id: string;
@@ -16,6 +16,18 @@ interface PersonnelFairness {
   avgFatigue: number | null;
   fairnessScore: number;
   deviation: number;
+}
+
+interface PersonnelRow {
+  id: string;
+  name?: string;
+  unitId?: string;
+}
+
+interface UnitRow {
+  id: string;
+  code?: string;
+  name?: string;
 }
 
 @Component({
@@ -511,9 +523,9 @@ export class FairnessAnalysisComponent implements OnInit, OnDestroy {
     this.loadError.set(null);
 
     forkJoin({
-      workload: this.scheduleApi.getAnalyticsWorkload().pipe(catchError(() => of([]))),
-      personnel: this.api.get<any[]>('/personnel').pipe(catchError(() => of([]))),
-      units: this.api.get<any[]>('/units').pipe(catchError(() => of([]))),
+      workload: this.scheduleApi.getAnalyticsWorkload().pipe(catchError(() => of([] as AnalyticsWorkloadRow[]))),
+      personnel: this.api.get<PersonnelRow[]>('/personnel').pipe(catchError(() => of([] as PersonnelRow[]))),
+      units: this.api.get<UnitRow[]>('/units').pipe(catchError(() => of([] as UnitRow[]))),
     }).pipe(takeUntil(this.destroy$)).subscribe({
       next: ({ workload, personnel, units }) => {
         this.personnel.set(this.mapPersonnel(workload, personnel, units));
@@ -530,9 +542,9 @@ export class FairnessAnalysisComponent implements OnInit, OnDestroy {
     });
   }
 
-  private mapPersonnel(workload: any[], personnel: any[], units: any[]): PersonnelFairness[] {
+  private mapPersonnel(workload: AnalyticsWorkloadRow[], personnel: PersonnelRow[], units: UnitRow[]): PersonnelFairness[] {
     const rows = Array.isArray(workload) ? workload : [];
-    const personnelById = new Map<string, any>(
+    const personnelById = new Map<string, PersonnelRow>(
       (Array.isArray(personnel) ? personnel : []).map(p => [p.id, p]),
     );
     const unitLabels = new Map<string, string>(
@@ -547,7 +559,7 @@ export class FairnessAnalysisComponent implements OnInit, OnDestroy {
       const totalShifts = Number(r?.totalShifts) || 0;
       const deviation = avgShifts > 0 ? Math.round(((totalShifts - avgShifts) / avgShifts) * 100) : 0;
       const unit = person
-        ? (unitLabels.get(person.unitId) || person.unitId || '')
+        ? (unitLabels.get(person.unitId ?? '') || person.unitId || '')
         : (r?.role || '');
       return {
         id: r?.personnelId || '',
