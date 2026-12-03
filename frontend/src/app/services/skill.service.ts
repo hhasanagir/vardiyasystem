@@ -49,6 +49,9 @@ export interface ExpiringCertification {
   skill: Skill;
 }
 
+/** Scalar row returned by the delete endpoints (no relation includes). */
+export type PersonnelSkillRecord = Omit<PersonnelSkillAssignment, 'skill' | 'personnel'>;
+
 export interface CreateSkillPayload {
   name: string;
   category?: string;
@@ -74,13 +77,13 @@ export class SkillService {
     return this.api.post<Skill>('/skills', dto);
   }
 
-  deleteSkill(id: string): Observable<any> {
-    return this.api.delete(`/skills/${id}`);
+  deleteSkill(id: string): Observable<Skill> {
+    return this.api.delete<Skill>(`/skills/${id}`);
   }
 
   getSkillMatrix(unitId?: string): Observable<SkillMatrixResponse> {
-    const params: any = {};
-    if (unitId) params.unitId = unitId;
+    const params: Record<string, string> = {};
+    if (unitId) params['unitId'] = unitId;
     return this.api.get<SkillMatrixResponse>('/skills/matrix/all', { params });
   }
 
@@ -100,7 +103,7 @@ export class SkillService {
     return this.api.patch<PersonnelSkillAssignment>(`/skills/personnel-skill/${id}`, dto);
   }
 
-  removePersonnelSkill(id: string): Observable<any> {
-    return this.api.delete(`/skills/personnel-skill/${id}`);
+  removePersonnelSkill(id: string): Observable<PersonnelSkillRecord> {
+    return this.api.delete<PersonnelSkillRecord>(`/skills/personnel-skill/${id}`);
   }
 }
