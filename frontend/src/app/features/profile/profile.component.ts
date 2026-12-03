@@ -4,6 +4,15 @@ import { AuthService } from '../../services/auth.service';
 import { AttendanceService, MonthlyStats } from '../../services/attendance.service';
 import { ApiService } from '../../core/api/api.service';
 
+interface ProfileUnit {
+  id: string;
+  name: string;
+  code?: string;
+  type?: string;
+  organizationId?: string;
+  _count?: { devices?: number; personnel?: number };
+}
+
 @Component({
   selector: 'app-profile',
   standalone: true,
@@ -175,14 +184,14 @@ export class ProfileComponent implements OnInit {
   protected currentUser = this.authService.user;
   protected loading = signal(true);
   protected stats = signal<MonthlyStats>({ totalDays: 0, totalHours: 0, avgHoursPerDay: 0, onTimeRate: 0 });
-  protected units = signal<any[]>([]);
+  protected units = signal<ProfileUnit[]>([]);
   protected orgLoading = signal(true);
 
   /** Real unit list from the backend (/units) — drives unit-name + scope + org tree. */
   protected readonly unitName = computed(() => {
     const uid = this.currentUser()?.unitId;
     if (!uid) return null;
-    return this.units().find((u: any) => u?.id === uid)?.name ?? null;
+    return this.units().find(u => u?.id === uid)?.name ?? null;
   });
 
   /** Data-driven scope classification. Only field_supervisor is unit-confined. */
@@ -199,7 +208,7 @@ export class ProfileComponent implements OnInit {
   /** Grouped org tree fed purely by the real /units response. */
   protected readonly orgTree = computed(() => {
     const list = this.units();
-    const byOrg = new Map<string, any[]>();
+    const byOrg = new Map<string, ProfileUnit[]>();
     for (const u of list) {
       const key = u?.organizationId || 'other';
       if (!byOrg.has(key)) byOrg.set(key, []);
@@ -221,7 +230,7 @@ export class ProfileComponent implements OnInit {
       });
 
     // Read-only: fetch the real unit tree to power the scope + org display.
-    this.api.get<any[]>('/units', { silent: true }).subscribe({
+    this.api.get<ProfileUnit[]>('/units', { silent: true }).subscribe({
       next: (units) => { this.units.set(Array.isArray(units) ? units : []); this.orgLoading.set(false); },
       error: () => { this.orgLoading.set(false); },
     });

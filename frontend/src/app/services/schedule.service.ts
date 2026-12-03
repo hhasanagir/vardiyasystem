@@ -370,7 +370,10 @@ export interface WorkingHoursResponse {
 
 export interface GeneratedShiftAssignment {
   personnelId: string;
+  personnelName?: string;
   deviceId: string;
+  deviceCode?: string;
+  deviceName?: string;
   date: string;
   shiftType: string;
   personnelType?: string | null;
