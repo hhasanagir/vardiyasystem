@@ -7,6 +7,7 @@ import { SkeletonComponent } from '../../ui/skeleton/skeleton.component';
 import { CardComponent } from '../../ui/card/card.component';
 import { BadgeComponent } from '../../ui/badge/badge.component';
 import { ApiService } from '../../services/api.service';
+import type { AnalyticsOverview } from '../../services/schedule.service';
 
 
 interface KpiMetric {
@@ -202,7 +203,7 @@ export class KpiOverviewComponent implements OnDestroy {
     const month = now.getMonth() + 1;
     const year = now.getFullYear();
 
-    this.api.get<any>(`/analytics/overview?month=${month}&year=${year}`).pipe(
+    this.api.get<AnalyticsOverview>(`/analytics/overview?month=${month}&year=${year}`).pipe(
       takeUntil(this.destroy$),
     ).subscribe({
       next: (res) => {

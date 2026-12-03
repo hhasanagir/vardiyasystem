@@ -18,7 +18,7 @@
   </div>
 }
 
-<p-tabs [value]="activeTab()" (onValueChange)="onTabChange($event)">
+<p-tabs [value]="activeTab()" (valueChange)="onTabChange($event)">
   <p-tablist>
     <p-tab value="dosimeters">Dozimetreler</p-tab>
     <p-tab value="measurements">Ölçümler</p-tab>

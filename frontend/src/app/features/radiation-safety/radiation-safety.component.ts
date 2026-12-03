@@ -35,8 +35,8 @@ export class RadiationSafetyComponent implements OnInit {
 
   readonly activeTab = signal<string>('dosimeters');
 
-  onTabChange(event: any): void {
-    this.activeTab.set(typeof event === 'string' ? event : event?.value || 'dosimeters');
+  onTabChange(value: string | number | undefined): void {
+    this.activeTab.set(value != null ? String(value) : 'dosimeters');
   }
 
   ngOnInit(): void {

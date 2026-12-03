@@ -17,7 +17,7 @@ import type { UnitType } from '../../domain/enums';
 import type { ShiftAssignment, Employee } from '../../domain/models';
 import { AuthService } from '../../services/auth.service';
 import { hasMinRole } from '../../shared/utils/role-hierarchy';
-import { ScheduleService, type ScheduleResponse, type ShiftDateOverride } from '../../services/schedule.service';
+import { ScheduleService, type PublishScheduleResponse, type ScheduleResponse, type ShiftDateOverride } from '../../services/schedule.service';
 import { EmployeeService } from '../../services/employee.service';
 import { DeviceStatusService } from '../../services/device-status.service';
 import { NotificationService } from '../../services/notification.service';
@@ -1728,7 +1728,7 @@ export class FirevibeScheduleComponent implements OnInit, OnDestroy {
     this.scheduleApi.publishUnitSchedule(this.unit(), this.month(), this.year())
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (response: any) => {
+        next: (response: PublishScheduleResponse) => {
           // Four-eyes: a draft submission is NOT a publication. Show the real
           // state instead of falsely telling the user the plan was published.
           if (response?.requiresApproval) {

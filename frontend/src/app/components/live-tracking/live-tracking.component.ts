@@ -1,5 +1,6 @@
 import { Component, inject, OnInit, signal, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Subscription } from 'rxjs';
 import { WebSocketService } from '../../services/websocket.service';
 import { ApiService } from '../../services/api.service';
 
@@ -450,7 +451,7 @@ export class LiveTrackingComponent implements OnInit, OnDestroy {
     { id: 'onkoloji', name: 'Radyasyon Onkoloji', color: '#ec4899', totalCount: 4, activeCount: 3, utilization: 87 },
   ]);
 
-  private clockInterval: any;
+  private clockInterval: ReturnType<typeof setInterval> | null = null;
 
   ngOnInit() {
     this.updateClock();
@@ -479,7 +480,7 @@ export class LiveTrackingComponent implements OnInit, OnDestroy {
     });
   }
 
-  private updateSub: any;
+  private updateSub: Subscription | null = null;
 
   subscribeToUpdates() {
     this.updateSub = this.ws.scheduleUpdates$.subscribe(() => {
