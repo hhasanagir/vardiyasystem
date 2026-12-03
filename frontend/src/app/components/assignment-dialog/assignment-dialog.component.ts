@@ -6,7 +6,7 @@ import { ScheduleService } from '../../services/schedule.service';
 import { NotificationService } from '../../services/notification.service';
 import type { ShiftAssignment } from '../../domain/models';
 import { firstValueFrom } from 'rxjs';
-import { translateAssignmentErrorPayload, shiftsMatch, shiftNameTR, formatDateTR, deviceBookedMessageFor } from '../../core/utils/assignment-errors';
+import { translateAssignmentErrorPayload, shiftsMatch, shiftNameTR, formatDateTR, deviceBookedMessageFor, type AssignmentErrorPayload } from '../../core/utils/assignment-errors';
 
 interface PersonnelOption {
   id: string;
@@ -310,8 +310,8 @@ export class AssignmentDialogComponent implements OnInit, OnDestroy {
         const exists = this.personnelList().some(p => p.id === this.existingPersonnelId());
         if (exists) this.selectedId.set(this.existingPersonnelId());
       }
-    } catch (e: any) {
-      this.error.set(e?.message || 'Personeller yüklenemedi');
+    } catch (e: unknown) {
+      this.error.set(this.errorMessage(e) || 'Personeller yüklenemedi');
     } finally {
       this.loading.set(false);
     }
@@ -376,10 +376,9 @@ export class AssignmentDialogComponent implements OnInit, OnDestroy {
       this.notification.success('Atama Başarılı', 'Vardiya ataması kaydedildi.');
       this.assignmentSaved.emit();
       this.closeDialog.emit();
-    } catch (e: any) {
-      const translated = translateAssignmentErrorPayload(e);
-      const raw = e?.message || e?.error?.message || '';
-      this.error.set(translated?.message || raw || 'Vardiya ataması yapılamadı.');
+    } catch (e: unknown) {
+      const translated = translateAssignmentErrorPayload(e as AssignmentErrorPayload);
+      this.error.set(translated?.message || this.errorMessage(e) || 'Vardiya ataması yapılamadı.');
     } finally {
       this.saving.set(false);
     }
@@ -387,6 +386,14 @@ export class AssignmentDialogComponent implements OnInit, OnDestroy {
 
   close(): void {
     this.closeDialog.emit();
+  }
+
+  /** Reads a message from either an `ApiError`-style object or a raw `HttpErrorResponse`. */
+  private errorMessage(err: unknown): string {
+    const e = err as { message?: unknown; error?: { message?: unknown } } | null;
+    if (typeof e?.message === 'string' && e.message) return e.message;
+    if (typeof e?.error?.message === 'string') return e.error.message;
+    return '';
   }
 
   getColor(name: string): string {

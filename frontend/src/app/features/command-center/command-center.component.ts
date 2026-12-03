@@ -341,13 +341,10 @@ export class CommandCenterComponent implements OnInit, OnDestroy {
     this.wsSubs.push(
       this.ws.notification$.subscribe(() => this.loadSnapshot()),
     );
-    const updateEvents = ['alert$', 'presenceUpdates$'] as const;
-    for (const key of updateEvents) {
-      const obs = (this.ws as any)[key];
-      if (obs) {
-        this.wsSubs.push(obs.subscribe(() => this.loadSnapshot()));
-      }
-    }
+    this.wsSubs.push(
+      this.ws.alert$.subscribe(() => this.loadSnapshot()),
+      this.ws.presenceUpdates$.subscribe(() => this.loadSnapshot()),
+    );
   }
 
   protected loadSnapshot() {

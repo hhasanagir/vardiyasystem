@@ -5,7 +5,7 @@ import { DialogModule } from 'primeng/dialog';
 import { MessageService } from 'primeng/api';
 import { Subject, forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
-import { ScheduleService, ScheduleAnalytics } from '../../services/schedule.service';
+import { ScheduleService, ScheduleAnalytics, type ScheduleResponse } from '../../services/schedule.service';
 import { buildDailyReportCsv, reportsCsvFileName } from './reports-csv';
 
 interface DailyStats {
@@ -111,11 +111,11 @@ export class ReportsComponent implements OnInit, OnDestroy {
         }));
         this.employeeStats.set(empStats.sort((a, b) => b.totalShifts - a.totalShifts));
 
-        const units = (schedules?.schedules || []).map((s: any) => {
+        const units = (schedules?.schedules || []).map((s: ScheduleResponse) => {
           const totalSlots = (s.devices?.length || 1) * 2;
           const filled = s.assignments?.length || 0;
           return {
-            unit: s.unit || s.unitId || 'Bilinmeyen',
+            unit: s.unit || 'Bilinmeyen',
             totalDevices: s.devices?.length || 1,
             totalShifts: totalSlots,
             filled,
@@ -134,7 +134,7 @@ export class ReportsComponent implements OnInit, OnDestroy {
     });
   }
 
-  private deriveDailyStats(schedules: any[]) {
+  private deriveDailyStats(schedules: ScheduleResponse[]) {
     const month = this.selectedMonth();
     const year = month.getFullYear();
     const monthIndex = month.getMonth();
@@ -160,7 +160,7 @@ export class ReportsComponent implements OnInit, OnDestroy {
 
     const slotsByDate = new Map<string, { total: number; mr: number; bt: number }>();
     for (const schedule of schedules) {
-      const unitKey = schedule.unit || schedule.unitId || '';
+      const unitKey = schedule.unit || '';
       // Mirrors the backend analytics rule: each active device yields two
       // slots per day. This keeps the daily table consistent with the overview
       // totals instead of inventing an average from assigned shifts.

@@ -332,7 +332,7 @@ export class DeviceIncidentReportComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.refresh();
     this.loadDevices();
-    this.wsSub = this.wsService.on<any>('incident:new').subscribe(() => {
+    this.wsSub = this.wsService.on<unknown>('incident:new').subscribe(() => {
       this.refresh();
     });
   }

@@ -321,7 +321,7 @@ export class TrainingListComponent implements OnInit {
   protected assignDocumentUrl = '';
   protected assignSaveError = signal('');
 
-  private searchTimeout: any;
+  private searchTimeout: ReturnType<typeof setTimeout> | undefined;
 
   protected filteredTrainings = computed(() => {
     let list = this.trainings();

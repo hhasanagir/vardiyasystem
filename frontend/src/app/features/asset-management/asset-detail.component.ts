@@ -11,6 +11,7 @@ import { TableModule } from 'primeng/table';
 import { TabsModule } from 'primeng/tabs';
 import { MessageService } from 'primeng/api';
 import { AssetService } from './services/asset.service';
+import type { AssetDetail } from './models/asset.models';
 
 @Component({
   selector: 'app-asset-detail',
@@ -62,7 +63,7 @@ import { AssetService } from './services/asset.service';
         </div>
       </div>
 
-      <p-tabs [value]="activeTab()" (onValueChange)="onTabChange($event)">
+      <p-tabs [value]="activeTab()" (valueChange)="onTabChange($event)">
         <p-tablist>
           <p-tab value="info">Bilgiler</p-tab>
           <p-tab value="maintenance">Bakım ({{ a.maintenanceRecords.length || 0 }})</p-tab>
@@ -388,8 +389,8 @@ export class AssetDetailComponent implements OnInit {
   readonly qrGenerating = signal(false);
   readonly activeTab = signal<string>('info');
 
-  onTabChange(event: any): void {
-    this.activeTab.set(typeof event === 'string' ? event : event?.value || 'info');
+  onTabChange(value: string | number | undefined): void {
+    this.activeTab.set(value != null ? String(value) : 'info');
   }
 
   ngOnInit(): void {
@@ -465,7 +466,7 @@ export class AssetDetailComponent implements OnInit {
     return labels[cat] || cat;
   }
 
-  getWarrantyStatusLabel(a: any): string {
+  getWarrantyStatusLabel(a: AssetDetail): string {
     if (!a.warrantyEnd) { return 'Garanti Yok'; }
     const end = new Date(a.warrantyEnd);
     const now = new Date();

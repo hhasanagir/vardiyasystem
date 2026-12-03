@@ -5,6 +5,15 @@ import { ScheduleStore } from '../../core/state';
 import { getHoliday, getHolidayCountForMonth, isHoliday } from '../../core/calendar/turkish-holidays';
 import { ApiService } from '../../services/api.service';
 
+interface UnitDirectoryEntry {
+  id: string;
+  name: string;
+  type: string;
+  isActive?: boolean;
+  personnel?: Array<{ id: string; name: string; isActive?: boolean }>;
+  devices?: Array<{ id: string; name: string; code?: string; type?: string; isActive?: boolean }>;
+}
+
 interface OncDeviceRow {
   id: string;
   name: string;
@@ -276,9 +285,9 @@ export class OnkolojiPlanComponent implements OnInit {
   private loadData(): void {
     this.isLoading.set(true);
 
-    this.api.get<any>('/units').subscribe({
+    this.api.get<UnitDirectoryEntry[]>('/units').subscribe({
       next: (units) => {
-        const oncUnits = (Array.isArray(units) ? units : []).filter((u: any) =>
+        const oncUnits = (Array.isArray(units) ? units : []).filter((u: UnitDirectoryEntry) =>
           u.type === 'onkoloji' && u.isActive !== false
         );
 
@@ -304,7 +313,7 @@ export class OnkolojiPlanComponent implements OnInit {
               devices.push({
                 id: dev.id,
                 name: dev.name,
-                code: dev.code,
+                code: dev.code ?? '',
                 type: oncType,
                 status: 'active',
                 assignments: new Map(),

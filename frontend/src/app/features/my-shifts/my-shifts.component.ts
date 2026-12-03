@@ -267,7 +267,7 @@ export class MyShiftsComponent implements OnInit {
   }
 
   protected getShiftTypeLabel(type: string): string {
-    return getShiftTypeLabel(type as any);
+    return getShiftTypeLabel(type);
   }
 
   protected getDayName(date: string): string {
