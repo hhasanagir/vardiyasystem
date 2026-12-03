@@ -55,6 +55,43 @@ export interface NotificationPreferences {
   quietHoursEnd?: string;
 }
 
+export interface NotificationStatsOverview {
+  total: number;
+  byType: UnreadCountByType[];
+  byPriority: Array<{ priority: string; count: number }>;
+  byStatus: Array<{ status: string; count: number }>;
+}
+
+export interface FailedNotificationDelivery {
+  id: string;
+  notificationId: string;
+  recipientId: string;
+  channel: string;
+  status: string;
+  deliveredAt?: string | null;
+  readAt?: string | null;
+  clickedAt?: string | null;
+  failedAt?: string | null;
+  errorMessage?: string | null;
+  attemptCount: number;
+  metadata?: Record<string, unknown> | null;
+  createdAt: string;
+  notification: {
+    id: string;
+    title: string;
+    type: string;
+    priority: string;
+    organizationId: string;
+  };
+}
+
+export interface FailedDeliveryPage {
+  data: FailedNotificationDelivery[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
 export interface NotificationListResponse {
   data: NotificationItem[];
   total: number;
@@ -152,12 +189,12 @@ export class NotificationsApiService {
     return this.http.post<NotificationPreferences>(`${this.apiUrl}/preferences`, prefs);
   }
 
-  getStats(): Observable<any> {
-    return this.http.get<any>(`${this.apiUrl}/stats/overview`);
+  getStats(): Observable<NotificationStatsOverview> {
+    return this.http.get<NotificationStatsOverview>(`${this.apiUrl}/stats/overview`);
   }
 
-  getFailedDeliveries(): Observable<any[]> {
-    return this.http.get<any[]>(`${this.apiUrl}/stats/failed`);
+  getFailedDeliveries(): Observable<FailedDeliveryPage> {
+    return this.http.get<FailedDeliveryPage>(`${this.apiUrl}/stats/failed`);
   }
 
   retryFailed(id: string): Observable<void> {

@@ -7,6 +7,15 @@ import { tap, catchError, take } from 'rxjs/operators';
 import { environment } from '../environments';
 import { User, AuthResponse } from '../domain/models';
 
+export interface LogoutAllResponse {
+  success: boolean;
+  message: string;
+  revokedSessions: number;
+}
+
+/** The refresh flow emits the auth payload on HTTP refresh, or the token already being refreshed. */
+export type RefreshResult = AuthResponse | string | null | undefined;
+
 @Injectable({
   providedIn: 'root'
 })
@@ -142,8 +151,8 @@ export class AuthService {
     this.router.navigate(['/login']);
   }
 
-  logoutAll(): Observable<any> {
-    return this.http.post(`${this.apiUrl}/auth/logout-all`, {}).pipe(
+  logoutAll(): Observable<LogoutAllResponse> {
+    return this.http.post<LogoutAllResponse>(`${this.apiUrl}/auth/logout-all`, {}).pipe(
       tap(() => this.clearAuth()),
       catchError(() => {
         this.clearAuth();
@@ -164,7 +173,7 @@ export class AuthService {
     }
   }
 
-  refreshToken(): Observable<any> {
+  refreshToken(): Observable<RefreshResult> {
     const storedRefreshToken = this.getRefreshToken();
 
     if (!storedRefreshToken) {
@@ -177,7 +186,7 @@ export class AuthService {
         this.refreshTokenSubject.pipe(
           take(1)
         ).toPromise()
-      ) as unknown as Observable<any>;
+      );
     }
 
     this.isRefreshing = true;
@@ -212,7 +221,7 @@ export class AuthService {
     this.router.navigate(['/login']);
   }
 
-  handle401Error(): Observable<any> {
+  handle401Error(): Observable<RefreshResult> {
     return this.refreshToken();
   }
 

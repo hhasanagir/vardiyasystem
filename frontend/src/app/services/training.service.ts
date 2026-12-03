@@ -26,6 +26,12 @@ export interface PersonnelTrainingItem {
   training?: Training;
 }
 
+/** Scalar row returned by the delete endpoints (no relation includes). */
+export type PersonnelTrainingRecord = Omit<PersonnelTrainingItem, 'personnel' | 'training'>;
+
+/** Scalar training row returned by write endpoints (no relation includes). */
+export type TrainingRecord = Omit<Training, 'personnelTrainings' | '_count'>;
+
 export interface TrainingRiskSummary {
   total: number;
   valid: number;
@@ -56,7 +62,12 @@ export class TrainingService {
   private api = inject(ApiService);
 
   getAll(query?: { status?: string; category?: string; personnelId?: string; search?: string }): Observable<Training[]> {
-    return this.api.get<Training[]>('/trainings', { params: query as any });
+    const params: Record<string, string> = {};
+    if (query?.status) params['status'] = query.status;
+    if (query?.category) params['category'] = query.category;
+    if (query?.personnelId) params['personnelId'] = query.personnelId;
+    if (query?.search) params['search'] = query.search;
+    return this.api.get<Training[]>('/trainings', { params });
   }
 
   create(dto: CreateTrainingPayload): Observable<Training> {
@@ -67,8 +78,8 @@ export class TrainingService {
     return this.api.patch<Training>(`/trainings/${id}`, dto);
   }
 
-  delete(id: string): Observable<any> {
-    return this.api.delete(`/trainings/${id}`);
+  delete(id: string): Observable<TrainingRecord> {
+    return this.api.delete<TrainingRecord>(`/trainings/${id}`);
   }
 
   getRiskSummary(): Observable<TrainingRiskSummary> {
@@ -91,8 +102,8 @@ export class TrainingService {
     return this.api.patch<PersonnelTrainingItem>(`/trainings/personnel-training/${id}`, dto);
   }
 
-  removeAssignment(id: string): Observable<any> {
-    return this.api.delete(`/trainings/personnel-training/${id}`);
+  removeAssignment(id: string): Observable<PersonnelTrainingRecord> {
+    return this.api.delete<PersonnelTrainingRecord>(`/trainings/personnel-training/${id}`);
   }
 
   getExportExcelUrl(): string {
