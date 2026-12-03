@@ -23,7 +23,7 @@ describe('Phase 5C.18 — FE-01 legacy schedule expectedVersion', () => {
   let service: ScheduleService;
   let httpMock: HttpTestingController;
 
-  const scheduleOf = (id: string, version: number, overrides: any = {}) => ({
+  const scheduleOf = (id: string, version: number, overrides: Record<string, unknown> = {}) => ({
     id,
     unit: 'mr' as const,
     month: 5,
