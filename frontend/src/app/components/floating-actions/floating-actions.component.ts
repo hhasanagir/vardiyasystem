@@ -1,7 +1,7 @@
 import { Component, inject, signal, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import { AttendanceService } from '../../services/attendance.service';
+import { AttendanceService, type TodayAttendance } from '../../services/attendance.service';
 
 @Component({
   selector: 'app-floating-actions',
@@ -168,12 +168,4 @@ export class FloatingActionsComponent implements OnInit, OnDestroy {
     this.isOpen.set(false);
     this.router.navigate(['/app/dashboard'], { fragment: 'device-status' });
   }
-}
-
-interface TodayAttendance {
-  date: string;
-  status: 'none' | 'active' | 'completed';
-  clockIn: string | null;
-  clockOut: string | null;
-  assignment: any;
 }

@@ -21,6 +21,21 @@ export interface EmployeeWorkload {
   critical: boolean;
 }
 
+/** Raw `/personnel/:id/workload` payload; `EmployeeWorkload` is the normalized UI shape. */
+interface EmployeeWorkloadApiResponse {
+  name?: string;
+  personnelId?: string;
+  totalShifts?: number;
+  totalAssignments?: number;
+  nightShifts?: number;
+  weekendShifts?: number;
+  totalHours?: number;
+  weeklyHours?: number;
+  workloadPercentage?: number;
+  riskLevel?: 'low' | 'moderate' | 'high' | 'critical';
+  critical?: boolean;
+}
+
 export interface EmployeeApiError {
   code: string;
   message: string;
@@ -39,7 +54,7 @@ export class EmployeeService implements OnDestroy {
   private wsSub: Subscription;
 
   constructor() {
-    this.wsSub = this.wsService.on<any>('personnel:update').subscribe(() => {
+    this.wsSub = this.wsService.on<unknown>('personnel:update').subscribe(() => {
       this._isLoading.set(true);
       this.getAll().subscribe({ complete: () => this._isLoading.set(false) });
     });
@@ -202,7 +217,7 @@ export class EmployeeService implements OnDestroy {
     this._error.set(null);
     const orgId = data.organizationId || this.getOrganizationId();
     const uid = data.unitId || this.getUnitId();
-    const payload: Record<string, any> = { ...data };
+    const payload: Record<string, unknown> = { ...data };
     if (orgId) payload['organizationId'] = orgId;
     if (uid) payload['unitId'] = uid;
     return this.http.put<Employee>(`${this.apiUrl}/personnel/${id}`, payload, { headers: this.getHeaders() }).pipe(
@@ -239,7 +254,7 @@ export class EmployeeService implements OnDestroy {
     const params: Record<string, string> = {};
     if (month) params['month'] = String(month);
     if (year) params['year'] = String(year);
-    return this.http.get<any>(`${this.apiUrl}/personnel/${id}/workload`, {
+    return this.http.get<EmployeeWorkloadApiResponse>(`${this.apiUrl}/personnel/${id}/workload`, {
       headers: this.getHeaders(), params,
     }).pipe(
       map(workload => ({

@@ -2,6 +2,12 @@ import { Injectable, inject, signal, NgZone } from '@angular/core';
 import { SwPush } from '@angular/service-worker';
 import { HttpClient } from '@angular/common/http';
 
+/** Chromium-only event; not part of the standard DOM lib yet. */
+interface BeforeInstallPromptEvent extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PwaService {
   private swPush = inject(SwPush);
@@ -14,7 +20,7 @@ export class PwaService {
   readonly isOnline = signal(navigator.onLine);
   readonly subscription = signal<PushSubscription | null>(null);
 
-  private deferredPrompt: any = null;
+  private deferredPrompt: BeforeInstallPromptEvent | null = null;
 
   private readonly VAPID_PUBLIC_KEY = 'BJmBEUlEpzbxsHEWjAAFuI-iKEJ171-JUZYmtVYBc-V84pBMyvqLDGtCeW__3I3OjaKYQ7TLpqOTQKuzCHLKNOc';
 
@@ -27,8 +33,9 @@ export class PwaService {
   }
 
   private listenForInstallPrompt() {
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
+    window.addEventListener('beforeinstallprompt', (event) => {
+      event.preventDefault();
+      const e = event as BeforeInstallPromptEvent;
       this.deferredPrompt = e;
       this.zone.run(() => {
         this.installPrompt.set(e);
@@ -53,7 +60,8 @@ export class PwaService {
   }
 
   private checkStandalone() {
-    if ((window.navigator as any).standalone === true || window.matchMedia('(display-mode: standalone)').matches) {
+    const nav = window.navigator as Navigator & { standalone?: boolean };
+    if (nav.standalone === true || window.matchMedia('(display-mode: standalone)').matches) {
       this.isInstalled.set(true);
       this.isInstallable.set(false);
     }
