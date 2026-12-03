@@ -27,9 +27,9 @@ export class InventoryService {
   getStock(warehouseId?: string): Observable<InventoryStock[]> {
     this._isLoading.set(true);
     this._error.set(null);
-    const params: any = {};
-    if (warehouseId) params.warehouseId = warehouseId;
-    return this.api.get<InventoryStock[]>('/inventory/stock', params).pipe(
+    const params: Record<string, string> = {};
+    if (warehouseId) params['warehouseId'] = warehouseId;
+    return this.api.get<InventoryStock[]>('/inventory/stock', { params }).pipe(
       tap(d => this._stock.set(d)),
       catchError(err => {
         this._error.set(err.message || 'Stok bilgileri yüklenemedi');
@@ -42,9 +42,9 @@ export class InventoryService {
   getTransfers(status?: string): Observable<InventoryTransfer[]> {
     this._isLoading.set(true);
     this._error.set(null);
-    const params: any = {};
-    if (status) params.status = status;
-    return this.api.get<InventoryTransfer[]>('/inventory/transfers', params).pipe(
+    const params: Record<string, string> = {};
+    if (status) params['status'] = status;
+    return this.api.get<InventoryTransfer[]>('/inventory/transfers', { params }).pipe(
       tap(d => this._transfers.set(d)),
       catchError(err => {
         this._error.set(err.message || 'Transferler yüklenemedi');
@@ -57,10 +57,10 @@ export class InventoryService {
   getConsumptions(catalogId?: string, assetId?: string): Observable<ConsumptionRecord[]> {
     this._isLoading.set(true);
     this._error.set(null);
-    const params: any = {};
-    if (catalogId) params.catalogId = catalogId;
-    if (assetId) params.assetId = assetId;
-    return this.api.get<ConsumptionRecord[]>('/inventory/consumptions', params).pipe(
+    const params: Record<string, string> = {};
+    if (catalogId) params['catalogId'] = catalogId;
+    if (assetId) params['assetId'] = assetId;
+    return this.api.get<ConsumptionRecord[]>('/inventory/consumptions', { params }).pipe(
       tap(d => this._consumptions.set(d)),
       catchError(err => {
         this._error.set(err.message || 'Tüketim kayıtları yüklenemedi');
@@ -73,10 +73,10 @@ export class InventoryService {
   getCounts(warehouseId?: string, status?: string): Observable<InventoryCount[]> {
     this._isLoading.set(true);
     this._error.set(null);
-    const params: any = {};
-    if (warehouseId) params.warehouseId = warehouseId;
-    if (status) params.status = status;
-    return this.api.get<InventoryCount[]>('/inventory/counts', params).pipe(
+    const params: Record<string, string> = {};
+    if (warehouseId) params['warehouseId'] = warehouseId;
+    if (status) params['status'] = status;
+    return this.api.get<InventoryCount[]>('/inventory/counts', { params }).pipe(
       tap(d => this._counts.set(d)),
       catchError(err => {
         this._error.set(err.message || 'Sayaç verileri yüklenemedi');
@@ -89,9 +89,9 @@ export class InventoryService {
   getWaste(wasteType?: string): Observable<WasteRecord[]> {
     this._isLoading.set(true);
     this._error.set(null);
-    const params: any = {};
-    if (wasteType) params.wasteType = wasteType;
-    return this.api.get<WasteRecord[]>('/inventory/waste', params).pipe(
+    const params: Record<string, string> = {};
+    if (wasteType) params['wasteType'] = wasteType;
+    return this.api.get<WasteRecord[]>('/inventory/waste', { params }).pipe(
       tap(d => this._waste.set(d)),
       catchError(err => {
         this._error.set(err.message || 'Atık kayıtları yüklenemedi');
@@ -104,9 +104,9 @@ export class InventoryService {
   getAlerts(isResolved?: boolean): Observable<StockAlert[]> {
     this._isLoading.set(true);
     this._error.set(null);
-    const params: any = {};
-    if (isResolved !== undefined) params.isResolved = isResolved;
-    return this.api.get<StockAlert[]>('/inventory/alerts', params).pipe(
+    const params: Record<string, string> = {};
+    if (isResolved !== undefined) params['isResolved'] = String(isResolved);
+    return this.api.get<StockAlert[]>('/inventory/alerts', { params }).pipe(
       tap(d => this._alerts.set(d)),
       catchError(err => {
         this._error.set(err.message || 'Uyarılar yüklenemedi');

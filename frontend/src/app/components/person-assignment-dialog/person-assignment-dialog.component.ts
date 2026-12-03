@@ -7,7 +7,7 @@ import { ScheduleService } from '../../services/schedule.service';
 import { NotificationService } from '../../services/notification.service';
 import { firstValueFrom } from 'rxjs';
 import type { PersonShiftTemplate, PersonShiftAssignment } from '../../domain/models';
-import { ShiftTypeEnum } from '../../domain/enums';
+import { ShiftTypeEnum, type UnitType } from '../../domain/enums';
 import { hasMinRole } from '../../shared/utils/role-hierarchy';
 
 interface PersonnelOption {
@@ -486,8 +486,8 @@ export class PersonAssignmentDialogComponent implements OnInit, OnDestroy {
         const exists = this.personnelList().some(p => p.id === this.existingPersonnelId());
         if (exists) this.selectedId.set(this.existingPersonnelId());
       }
-    } catch (e: any) {
-      this.error.set(e?.message || 'Personeller yüklenemedi');
+    } catch (e: unknown) {
+      this.error.set(this.parseAssignmentError(e).message || 'Personeller yüklenemedi');
     } finally {
       this.loading.set(false);
     }
@@ -525,7 +525,7 @@ export class PersonAssignmentDialogComponent implements OnInit, OnDestroy {
     const month = d.getMonth() + 1;
     const year = d.getFullYear();
     const res = await firstValueFrom(
-      this.scheduleApi.publishUnitSchedule(this.unitType() as any, month, year)
+      this.scheduleApi.publishUnitSchedule(this.unitType() as UnitType, month, year)
     );
     if (res?.schedule?.id) sid = res.schedule.id;
     else if (res?.id) sid = res.id;
@@ -546,15 +546,13 @@ export class PersonAssignmentDialogComponent implements OnInit, OnDestroy {
       this.notification.success('Nöbet Atandı', `${person?.name || 'Personel'} ${this.formattedDate()} tarihine atandı.`);
       this.assignmentSaved.emit();
       this.closeDialog.emit();
-    } catch (e: any) {
-      const errBody = e?.error;
-      const violations = e?.violations || errBody?.violations;
-      if (Array.isArray(violations) && violations.length > 0) {
+    } catch (e: unknown) {
+      const { message, violations } = this.parseAssignmentError(e);
+      if (violations.length > 0) {
         this.backendViolations.set(violations);
         this.showOverrideConfirm.set(true);
       } else {
-        const raw = e?.message || errBody?.message || 'Nöbet ataması yapılamadı.';
-        this.error.set(raw);
+        this.error.set(message || 'Nöbet ataması yapılamadı.');
       }
     } finally {
       this.saving.set(false);
@@ -586,16 +584,14 @@ export class PersonAssignmentDialogComponent implements OnInit, OnDestroy {
       this.notification.success('İstisna İle Atandı', `${person?.name || 'Personel'} yetkili istisna ile ${this.formattedDate()} tarihine atandı.`);
       this.assignmentSaved.emit();
       this.closeDialog.emit();
-    } catch (e: any) {
-      const errBody = e?.error;
-      const violations = e?.violations || errBody?.violations;
-      if (Array.isArray(violations) && violations.length > 0) {
+    } catch (e: unknown) {
+      const { message, violations } = this.parseAssignmentError(e);
+      if (violations.length > 0) {
         this.backendViolations.set(violations);
         this.showOverrideConfirm.set(true);
         return;
       }
-      const raw = e?.message || errBody?.message || 'İstisna ataması yapılamadı.';
-      this.error.set(raw);
+      this.error.set(message || 'İstisna ataması yapılamadı.');
     } finally {
       this.saving.set(false);
     }
@@ -603,6 +599,25 @@ export class PersonAssignmentDialogComponent implements OnInit, OnDestroy {
 
   close(): void {
     this.closeDialog.emit();
+  }
+
+  /** Normalizes the various error envelopes (ApiError, HttpErrorResponse, raw Error) without `any`. */
+  private parseAssignmentError(err: unknown): { message?: string; violations: AssignmentViolation[] } {
+    const e = err as { error?: unknown; message?: string; violations?: unknown } | null;
+    const body = e?.error && typeof e.error === 'object' ? (e.error as Record<string, unknown>) : null;
+    const bodyViolations = Array.isArray(body?.['violations']) ? body['violations'] : undefined;
+    const rawViolations = bodyViolations ?? e?.violations;
+    const violations = Array.isArray(rawViolations)
+      ? rawViolations.filter((v): v is AssignmentViolation => this.isViolation(v))
+      : [];
+    const bodyMessage = typeof body?.['message'] === 'string' ? body['message'] : undefined;
+    return { message: e?.message || bodyMessage, violations };
+  }
+
+  private isViolation(value: unknown): value is AssignmentViolation {
+    if (!value || typeof value !== 'object') return false;
+    const v = value as { rule?: unknown; message?: unknown; severity?: unknown };
+    return typeof v.rule === 'string' && typeof v.message === 'string' && typeof v.severity === 'string';
   }
 
   getColor(name: string): string {
