@@ -3,12 +3,39 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
+export interface AttendanceAssignment {
+  id: string;
+  personnelId: string;
+  deviceId?: string | null;
+  date: string;
+  shiftType: string;
+  startTime: string;
+  endTime: string;
+  isConfirmed?: boolean;
+  device?: { id: string; name?: string; code?: string };
+}
+
 export interface TodayAttendance {
   date: string;
   status: 'none' | 'active' | 'completed';
   clockIn: string | null;
   clockOut: string | null;
-  assignment: any;
+  assignment: AttendanceAssignment | null;
+}
+
+/** Row returned by clock-in/clock-out. */
+export interface AttendanceRecord {
+  id: string;
+  userId: string;
+  assignmentId?: string | null;
+  date: string;
+  clockIn?: string | null;
+  clockOut?: string | null;
+  status: string;
+  notes?: string | null;
+  ipAddress?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface AttendanceHistoryItem {
@@ -65,8 +92,8 @@ export class AttendanceService {
     );
   }
 
-  clockIn(assignmentId?: string): Observable<any> {
-    return this.http.post(`${this.baseUrl}/clock-in`, { assignmentId }).pipe(
+  clockIn(assignmentId?: string): Observable<AttendanceRecord> {
+    return this.http.post<AttendanceRecord>(`${this.baseUrl}/clock-in`, { assignmentId }).pipe(
       catchError(err => {
         console.error('Attendance clockIn failed:', err);
         return throwError(() => err);
@@ -74,8 +101,8 @@ export class AttendanceService {
     );
   }
 
-  clockOut(): Observable<any> {
-    return this.http.post(`${this.baseUrl}/clock-out`, {}).pipe(
+  clockOut(): Observable<AttendanceRecord> {
+    return this.http.post<AttendanceRecord>(`${this.baseUrl}/clock-out`, {}).pipe(
       catchError(err => {
         console.error('Attendance clockOut failed:', err);
         return throwError(() => err);

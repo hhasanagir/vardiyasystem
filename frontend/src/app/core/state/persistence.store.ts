@@ -4,6 +4,7 @@ import { MetricsStore } from './metrics.store';
 import { UnitStore } from './unit.store';
 import { ApiService, ScheduleApiResponse } from '../../services/api.service';
 import { Schedule, ShiftAssignment, Device, Personnel } from './state.models';
+import type { UnitType } from '../../domain/enums';
 
 const STORAGE_KEYS = {
   SCHEDULES: 'vardiya_schedules',
@@ -122,7 +123,7 @@ export class PersistenceStore {
       const data = JSON.parse(cached);
       return {
         id: key,
-        unit: unit as any,
+        unit: unit as UnitType,
         month,
         year,
         assignments: data.assignments || [],
@@ -139,7 +140,7 @@ export class PersistenceStore {
   private parseApiSchedule(apiSchedule: ScheduleApiResponse): Schedule {
     return {
       id: apiSchedule.id,
-      unit: apiSchedule.unitId as any,
+      unit: apiSchedule.unitId as UnitType,
       month: apiSchedule.month,
       year: apiSchedule.year,
       version: apiSchedule.version,

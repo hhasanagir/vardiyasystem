@@ -11,7 +11,7 @@ export class PushNotificationService {
     return of(null);
   }
 
-  onMessage(): Observable<any> {
+  onMessage(): Observable<unknown> {
     return of(null);
   }
 }

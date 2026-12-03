@@ -1,12 +1,12 @@
 import { FormControl, FormGroup, FormArray, ValidatorFn, AsyncValidatorFn } from '@angular/forms';
 
-type ControlsOf<T extends Record<string, any>> = {
+type ControlsOf<T extends Record<string, unknown>> = {
   [K in keyof T]: T[K] extends Array<infer U>
     ? FormArray<FormControl<U>>
     : FormControl<T[K]>;
 };
 
-export function typedFormGroup<T extends Record<string, any>>(
+export function typedFormGroup<T extends Record<string, unknown>>(
   controls: { [K in keyof T]: FormControl<T[K]> },
   validators?: ValidatorFn | ValidatorFn[] | null,
   asyncValidators?: AsyncValidatorFn | AsyncValidatorFn[] | null,
