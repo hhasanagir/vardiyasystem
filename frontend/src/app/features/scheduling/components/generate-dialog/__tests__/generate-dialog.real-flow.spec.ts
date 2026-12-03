@@ -14,17 +14,17 @@ const VALIDATION = {
   score: { overall: 88 },
 };
 
-interface Harness {
-  component: GenerateDialogComponent;
-  store: any;
-  cmd: any;
-  scheduleService: any;
-  rbac: any;
+interface ScheduleState {
+  id: string;
+  unitId: string;
+  month: number;
+  year: number;
+  version: number;
 }
 
-async function build(unitType: string | null = 'mr', assignments: unknown[] = [{ personnelId: 'p1' }]): Promise<Harness> {
+async function build(unitType: string | null = 'mr', assignments: unknown[] = [{ personnelId: 'p1' }]) {
   const store = {
-    schedule: signal<any>({ id: 's-1', unitId: 'unit-uuid-1', month: 11, year: 2026, version: 3 }),
+    schedule: signal<ScheduleState>({ id: 's-1', unitId: 'unit-uuid-1', month: 11, year: 2026, version: 3 }),
     assignmentCount: signal(0),
     setGenerating: vi.fn(),
     loadSchedule: vi.fn(),
@@ -53,6 +53,8 @@ async function build(unitType: string | null = 'mr', assignments: unknown[] = [{
   const fixture = TestBed.createComponent(GenerateDialogComponent);
   return { component: fixture.componentInstance, store, cmd, scheduleService, rbac };
 }
+
+type Harness = Awaited<ReturnType<typeof build>>;
 
 describe('GenerateDialogComponent — real generation flow (P1-A2)', () => {
   let h: Harness;

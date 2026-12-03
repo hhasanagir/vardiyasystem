@@ -1,9 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { describe, it, expect, vi } from 'vitest';
 import { AuthorizationService } from '../authorization.service';
 import { RbacService } from '../rbac.service';
 import { AuthService } from '../auth.service';
+import type { User } from '../../domain/models';
 
 function makeRbacMock(overrides: Partial<Record<keyof RbacService, unknown>> = {}): Partial<RbacService> {
   return {
@@ -20,12 +22,10 @@ function makeRbacMock(overrides: Partial<Record<keyof RbacService, unknown>> = {
 }
 
 function makeAuthMock(role: string | null): Partial<AuthService> {
-  return {
-    user: () =>
-      role
-        ? ({ role, organizationId: 'org-1', unit: null } as any)
-        : null,
-  } as any;
+  const user = role
+    ? ({ role, organizationId: 'org-1', unit: null } as unknown as User)
+    : null;
+  return { user: signal(user) };
 }
 
 const fieldSupervisorFlow = [

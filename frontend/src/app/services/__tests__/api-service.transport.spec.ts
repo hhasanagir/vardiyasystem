@@ -32,7 +32,7 @@ describe('Phase 5C.18 — FE-01 ApiService forwards request options', () => {
   });
 
   it('get forwards params into the outgoing request', () => {
-    api.get<any>('/schedules/s-1', { params: { expectedVersion: '3' } }).subscribe();
+    api.get<unknown>('/schedules/s-1', { params: { expectedVersion: '3' } }).subscribe();
 
     const req: TestRequest = httpMock.expectOne((r) => r.urlWithParams === '/api/v1/schedules/s-1?expectedVersion=3');
     expect(req.request.method).toBe('GET');
@@ -42,7 +42,7 @@ describe('Phase 5C.18 — FE-01 ApiService forwards request options', () => {
   });
 
   it('post forwards params into the outgoing request', () => {
-    api.post<any>('/schedules/s-1/assignments', { deviceId: 'd-1' }, { params: { expectedVersion: '3' } }).subscribe();
+    api.post<unknown>('/schedules/s-1/assignments', { deviceId: 'd-1' }, { params: { expectedVersion: '3' } }).subscribe();
 
     const req: TestRequest = httpMock.expectOne((r) => r.urlWithParams === '/api/v1/schedules/s-1/assignments?expectedVersion=3');
     expect(req.request.method).toBe('POST');
@@ -53,7 +53,7 @@ describe('Phase 5C.18 — FE-01 ApiService forwards request options', () => {
   });
 
   it('put forwards params into the outgoing request', () => {
-    api.put<any>('/schedules/s-1/assignments/a-1', { reason: 'güncelle' }, { params: { expectedVersion: '5' } }).subscribe();
+    api.put<unknown>('/schedules/s-1/assignments/a-1', { reason: 'güncelle' }, { params: { expectedVersion: '5' } }).subscribe();
 
     const req: TestRequest = httpMock.expectOne((r) => r.urlWithParams === '/api/v1/schedules/s-1/assignments/a-1?expectedVersion=5');
     expect(req.request.method).toBe('PUT');
@@ -64,7 +64,7 @@ describe('Phase 5C.18 — FE-01 ApiService forwards request options', () => {
   });
 
   it('delete forwards params into the outgoing request', () => {
-    api.delete<any>('/schedules/s-1/assignments/a-1', { params: { expectedVersion: '2', reason: 'silme' } }).subscribe();
+    api.delete<unknown>('/schedules/s-1/assignments/a-1', { params: { expectedVersion: '2', reason: 'silme' } }).subscribe();
 
     const req: TestRequest = httpMock.expectOne((r) => r.urlWithParams === '/api/v1/schedules/s-1/assignments/a-1?expectedVersion=2&reason=silme');
     expect(req.request.method).toBe('DELETE');
@@ -75,7 +75,7 @@ describe('Phase 5C.18 — FE-01 ApiService forwards request options', () => {
   });
 
   it('existing callers keep identical behavior when NO options are passed (default headers applied)', () => {
-    api.post<any>('/schedules/s-1/assignments', { deviceId: 'd-1' }).subscribe();
+    api.post<unknown>('/schedules/s-1/assignments', { deviceId: 'd-1' }).subscribe();
 
     const req: TestRequest = httpMock.expectOne('/api/v1/schedules/s-1/assignments');
     expect(req.request.headers.get('Content-Type')).toBe('application/json');

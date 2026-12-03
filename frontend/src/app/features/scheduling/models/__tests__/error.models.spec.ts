@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { classifyHttpError } from '../error.models';
+import { classifyHttpError, type VersionConflictError } from '../error.models';
 
 describe('classifyHttpError', () => {
   describe('409 blocking violations vs version conflict', () => {
@@ -42,12 +42,12 @@ describe('classifyHttpError', () => {
         serverVersion: 5,
         localVersion: 4,
         scheduleId: 's-1',
-      });
+      }) as VersionConflictError;
       expect(err.userMessage).toBe('Bu plan başka bir kullanıcı tarafından güncellendi.');
       expect(err.retryable).toBe(true);
       expect(err.severity).toBe('warning');
-      expect((err as any).localVersion).toBe(4);
-      expect((err as any).serverVersion).toBe(5);
+      expect(err.localVersion).toBe(4);
+      expect(err.serverVersion).toBe(5);
     });
 
     it('should report a version conflict when localVersion is present', () => {
