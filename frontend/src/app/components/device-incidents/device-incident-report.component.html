@@ -1,0 +1,180 @@
+<div class="page di-page">
+  <div class="hero-section glass animate-in">
+    <div class="hero-top">
+      <div class="hero-brand">
+        <h1 class="hero-title">Cihaz Arıza / Bakım Bildirimi</h1>
+        <p class="hero-subtitle">{{ currentUser()?.name }} &middot; Anlık arıza ve bakım kayıtları</p>
+      </div>
+      <div class="hero-actions">
+        <button class="btn btn-ghost btn-sm" (click)="refresh()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>Yenile
+        </button>
+        <button class="btn btn-primary btn-sm" (click)="openCreate()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Arıza Bildir
+        </button>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <button class="filter-btn" [class.active]="filterStatus() === ''" (click)="filterStatus.set(''); refresh()">Tümü</button>
+      <button class="filter-btn status-open" [class.active]="filterStatus() === 'open'" (click)="filterStatus.set('open'); refresh()">Açık</button>
+      <button class="filter-btn status-in-progress" [class.active]="filterStatus() === 'in_progress'" (click)="filterStatus.set('in_progress'); refresh()">İşlemde</button>
+      <button class="filter-btn status-resolved" [class.active]="filterStatus() === 'resolved'" (click)="filterStatus.set('resolved'); refresh()">Çözüldü</button>
+      <button class="filter-btn status-closed" [class.active]="filterStatus() === 'closed'" (click)="filterStatus.set('closed'); refresh()">Kapatıldı</button>
+      <span class="filter-sep"></span>
+      <button class="filter-btn sev-low" [class.active]="filterSeverity() === 'low'" (click)="filterSeverity.set('low'); refresh()">Düşük</button>
+      <button class="filter-btn sev-medium" [class.active]="filterSeverity() === 'medium'" (click)="filterSeverity.set('medium'); refresh()">Orta</button>
+      <button class="filter-btn sev-high" [class.active]="filterSeverity() === 'high'" (click)="filterSeverity.set('high'); refresh()">Yüksek</button>
+      <button class="filter-btn sev-critical" [class.active]="filterSeverity() === 'critical'" (click)="filterSeverity.set('critical'); refresh()">Kritik</button>
+      @if (filterStatus() || filterSeverity()) {
+        <button class="filter-btn filter-clear" (click)="filterStatus.set(''); filterSeverity.set(''); refresh()">Temizle</button>
+      }
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="error-banner"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span>{{ error() }}</span></div>
+  }
+
+  @if (loading()) {
+    <div class="loading-list">@for (i of [1,2,3]; track i) { <div class="skeleton-row"><div class="skeleton-shimmer" style="height:72px;border-radius:var(--radius-lg)"></div></div> }</div>
+  } @else {
+    <div class="incidents-list">
+      @for (incident of incidents(); track incident.id) {
+        <div class="incident-card" [class.expanded]="expandedId() === incident.id" [class]="'severity-' + incident.severity" [class.resolved]="incident.status === 'resolved' || incident.status === 'closed'">
+          <div class="incident-main" (click)="toggleExpand(incident.id)">
+            <div class="incident-severity" [class]="'sev-' + incident.severity">
+              @switch (incident.severity) {
+                @case ('critical') { <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> }
+                @case ('high') { <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> }
+                @case ('medium') { <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> }
+                @default { <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> }
+              }
+            </div>
+            <div class="incident-content">
+              <div class="incident-top">
+                <span class="incident-type">{{ getIssueLabel(incident.issueType) }}</span>
+                <span class="status-badge" [class]="'status-' + incident.status">{{ getStatusLabel(incident.status) }}</span>
+              </div>
+              <span class="incident-meta">
+                <span class="incident-author">{{ incident.user.name }}</span>
+                <span class="incident-sep">&middot;</span>
+                <span class="incident-date">{{ formatDate(incident.reportedAt) }}</span>
+                @if (incident.device) {
+                  <span class="incident-sep">&middot;</span>
+                  <span class="incident-device">{{ incident.device.name }}</span>
+                }
+              </span>
+            </div>
+            <div class="incident-actions">
+              <span class="severity-tag" [class]="'sev-' + incident.severity">{{ getSeverityLabel(incident.severity) }}</span>
+              <svg width="14" height="14" class="expand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+          </div>
+          @if (expandedId() === incident.id) {
+            <div class="incident-detail">
+              <div class="detail-text">{{ incident.description }}</div>
+              @if (incident.imageUrl) {
+                <div class="detail-image"><img [src]="incident.imageUrl" alt="Attachment" /></div>
+              }
+              <div class="detail-footer">
+                <div class="detail-info">
+                  <span>Bildiren: <strong>{{ incident.user.name }}</strong> ({{ incident.user.role }})</span>
+                  <span>Birim: <strong>{{ incident.unit.name }}</strong></span>
+                  @if (incident.device) { <span>Cihaz: <strong>{{ incident.device.name }} ({{ incident.device.code }})</strong></span> }
+                  <span>Şiddet: <span class="severity-tag" [class]="'sev-' + incident.severity">{{ getSeverityLabel(incident.severity) }}</span></span>
+                  <span>Durum: <strong>{{ getStatusLabel(incident.status) }}</strong></span>
+                </div>
+                <div class="detail-actions">
+                  @if (incident.status === 'open' || incident.status === 'in_progress') {
+                    <button class="btn btn-ghost btn-xs" (click)="quickStatus(incident, 'in_progress'); $event.stopPropagation()" [disabled]="incident.status === 'in_progress'">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>İşleme Al
+                    </button>
+                    <button class="btn btn-ghost btn-xs" (click)="quickStatus(incident, 'resolved'); $event.stopPropagation()">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Çözüldü
+                    </button>
+                  }
+                  @if (incident.status === 'resolved') {
+                    <button class="btn btn-ghost btn-xs" (click)="quickStatus(incident, 'closed'); $event.stopPropagation()">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Kapat
+                    </button>
+                  }
+                  <button class="btn btn-ghost btn-xs" (click)="openEdit(incident); $event.stopPropagation()">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Düzenle
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      } @empty {
+        <div class="empty-state">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          <span>Henüz arıza/bakım kaydı bulunmuyor</span>
+          <button class="btn btn-primary btn-sm" (click)="openCreate()">İlk Bildirimi Yap</button>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+@if (showForm()) {
+  <div class="modal-overlay" (click)="closeForm()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{ editingIncident() ? 'Kaydı Düzenle' : 'Arıza / Bakım Bildir' }}</h3>
+        <button class="modal-close" (click)="closeForm()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Arıza Türü *</label>
+          <select class="form-select" [(ngModel)]="formIssueType">
+            <option value="" disabled>Seçiniz</option>
+            @for (t of issueTypes; track t) {
+              <option [value]="t">{{ getIssueLabel(t) }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Şiddet</label>
+            <select class="form-select" [(ngModel)]="formSeverity">
+              <option value="low">Düşük</option>
+              <option value="medium">Orta</option>
+              <option value="high">Yüksek</option>
+              <option value="critical">Kritik</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Cihaz</label>
+            <select class="form-select" [(ngModel)]="formDeviceId">
+              <option value="">Seçilmedi</option>
+              @for (d of devices(); track d.id) {
+                <option [value]="d.id">{{ d.name }} ({{ d.code }})</option>
+              }
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Açıklama *</label>
+          <textarea class="form-textarea" [(ngModel)]="formDescription" placeholder="Arıza/bakım detaylarını açıklayın..." rows="4" maxlength="5000"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Görsel (isteğe bağlı)</label>
+          <input type="text" class="form-input" [(ngModel)]="formImageUrl" placeholder="https://..." />
+        </div>
+        @if (formError()) {
+          <div class="form-error">{{ formError() }}</div>
+        }
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" (click)="closeForm()">İptal</button>
+        <button class="btn btn-primary" (click)="saveIncident()" [disabled]="saving()">
+          @if (saving()) { Kaydediliyor... } @else { {{ editingIncident() ? 'Güncelle' : 'Bildir' }} }
+        </button>
+      </div>
+    </div>
+  </div>
+}

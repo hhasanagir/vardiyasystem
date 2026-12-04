@@ -1,0 +1,20 @@
+.shift-type-badge {
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.shift-type-badge.day {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+.table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -1px; }
+.table-responsive .p-datatable-table { min-width: max-content; }
+.shift-type-badge.night {
+  background-color: #e0e7ff;
+  color: #3730a3;
+}
+.shift-type-badge.evening {
+  background-color: #fce7f3;
+  color: #9d174d;
+}
