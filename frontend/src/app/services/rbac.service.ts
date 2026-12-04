@@ -47,6 +47,7 @@ export class RbacService {
   private unitsPromise: Promise<UnitLite[]> | null = null;
 
   readonly hasAnyRole = computed(() => this.rbacRoles().length > 0);
+  readonly roleNames = computed(() => this.rbacRoles().map(role => role.roleName));
 
   constructor() {
     if (this.auth.isAuthenticated()) {
