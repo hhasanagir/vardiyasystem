@@ -20,6 +20,14 @@ export class ScheduleToolbarComponent {
   @Input() score: number | null = null;
   @Input() generating = false;
   @Input() connectionState: string | null = null;
+  @Input() canGenerate = true;
+  @Input() canValidate = true;
+  @Input() canSubmit = true;
+  @Input() canApprove = true;
+  @Input() canReject = true;
+  @Input() canPublish = true;
+  @Input() canArchive = true;
+  @Input() canRevert = true;
 
   @Output() unitChange = new EventEmitter<string>();
   @Output() monthChange = new EventEmitter<{ month: number; year: number }>();

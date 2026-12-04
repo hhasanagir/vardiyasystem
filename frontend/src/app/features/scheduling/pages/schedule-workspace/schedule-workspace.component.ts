@@ -9,6 +9,7 @@ import { OfflineGuard } from '../../services/offline-guard';
 import { ScheduleStore, type ScheduleTab } from '../../store/schedule.store';
 import { classifyHttpError } from '../../models';
 import { NotificationService } from '../../../../services/notification.service';
+import { RbacService } from '../../../../services/rbac.service';
 import { ScheduleToolbarComponent } from '../../components/schedule-toolbar/schedule-toolbar.component';
 import { ScheduleGridComponent } from '../../components/schedule-grid/schedule-grid.component';
 import { ConflictPanelComponent } from '../../components/conflict-panel/conflict-panel.component';
@@ -58,6 +59,7 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
   readonly store = inject(ScheduleStore);
   readonly cmdService = inject(ScheduleCommandService);
   readonly offlineGuard = inject(OfflineGuard);
+  readonly rbac = inject(RbacService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly api = inject(ScheduleApiService);
@@ -103,7 +105,7 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
               if (schedules.length > 0) {
                 this.store.loadSchedule(schedules[0]);
                 this.realtime.subscribe(schedules[0].id);
-                this.onValidate();
+                this.maybeAutoValidate();
               }
             }),
             catchError(err => {
@@ -156,7 +158,16 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
     if (unitId) this.router.navigate(['/app/schedules', unitId, value.year, value.month]);
   }
 
+  private async maybeAutoValidate(): Promise<void> {
+    await this.rbac.ensureLoaded();
+    if (this.rbac.hasPermission('schedule.validate')) this.onValidate();
+  }
+
   onValidate(): void {
+    if (!this.rbac.hasPermission('schedule.validate')) {
+      this.notification.warning('Yetki', 'Plan doğrulama yetkiniz yok');
+      return;
+    }
     const id = this.store.scheduleId();
     if (id) {
       this.cmdService.validate(id).pipe(
@@ -256,7 +267,7 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
 
   onGenerationComplete(): void {
     this.notification.success('Uretim', 'Vardiya plani uretildi');
-    this.onValidate();
+    void this.maybeAutoValidate();
   }
 
   onAssignmentClick(assignmentId: string): void {
