@@ -1,0 +1,9 @@
+:host { display: block; }
+.conflict-body { display: flex; flex-direction: column; gap: 12px; }
+.conflict-summary { padding: 10px 12px; border-radius: 8px; background: #fff7ed; border: 1px solid #fdba74; color: #7c2d12; }
+.conflict-summary.has-blocking { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+.version-row { display: flex; gap: 16px; font-size: 13px; color: #374151; }
+.flag-row { display: flex; gap: 8px; align-items: center; }
+.violation { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; border-bottom: 1px solid #f3f4f6; font-size: 13px; }
+.vrule { font-weight: 600; color: #1f2937; white-space: nowrap; }
+.vmsg { color: #4b5563; }

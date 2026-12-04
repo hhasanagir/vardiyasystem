@@ -1,0 +1,36 @@
+@if (totalCount() > 0) {
+  <div class="alerts-panel" [class.has-critical]="criticalCount() > 0">
+    <div class="alerts-summary">
+      <div class="alerts-summary-left">
+        <svg class="alerts-bell" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="alerts-title">Uyarı Merkezi</span>
+        @if (criticalCount() > 0) {
+          <span class="summary-chip critical">{{ criticalCount() }} Kritik</span>
+        }
+        @if (warningCount() > 0) {
+          <span class="summary-chip warning">{{ warningCount() }} Uyarı</span>
+        }
+        @if (infoCount() > 0) {
+          <span class="summary-chip info">{{ infoCount() }} Bilgi</span>
+        }
+      </div>
+      <button class="alerts-open" (click)="expanded.set(!expanded())">
+        {{ expanded() ? 'Kapat' : 'Tümünü Gör (' + totalCount() + ')' }}
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+    </div>
+    @if (expanded()) {
+      <div class="alerts-drawer">
+        @for (item of combinedItems(); track $index + '|' + item.key) {
+          <div class="alert-row" [class]="item.severity">
+            <span class="alert-dot"></span>
+            <span class="alert-row-msg">{{ item.message }}</span>
+            <button class="alert-row-action" (click)="onResolveItem(item)" [title]="item.canOpen ? 'İlgili hücreyi aç' : 'Bu uyarıyı kapat'">
+              {{ item.canOpen ? 'Hücreye Git' : 'Kapat' }}
+            </button>
+          </div>
+        }
+      </div>
+    }
+  </div>
+}

@@ -1,0 +1,94 @@
+.pwa-banner {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 18px;
+  background: #1e293b;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 16px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+  backdrop-filter: blur(20px);
+  max-width: 360px;
+  width: calc(100vw - 32px);
+  animation: slideUpPwa 0.35s cubic-bezier(0.16,1,0.3,1);
+}
+@keyframes slideUpPwa {
+  from { opacity: 0; transform: translateX(-50%) translateY(20px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+.pwa-banner-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pwa-banner-icon {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+}
+.pwa-banner-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pwa-banner-text strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: #f1f5f9;
+}
+.pwa-banner-text span {
+  font-size: 11px;
+  color: #94a3b8;
+}
+.pwa-banner-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.pwa-btn {
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: all 150ms;
+}
+.pwa-btn-primary {
+  background: #3b82f6;
+  color: white;
+}
+.pwa-btn-primary:hover {
+  background: #2563eb;
+}
+.pwa-btn-secondary {
+  background: transparent;
+  color: #94a3b8;
+}
+.pwa-btn-secondary:hover {
+  background: rgba(255,255,255,0.06);
+  color: #f1f5f9;
+}
+.offline-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 9998;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: rgba(245,158,11,0.95);
+  color: #1e293b;
+  font-size: 11px;
+  font-weight: 600;
+  backdrop-filter: blur(12px);
+  animation: fadeIn 0.2s;
+}
