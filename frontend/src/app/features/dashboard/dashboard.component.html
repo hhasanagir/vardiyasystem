@@ -1,0 +1,159 @@
+<div class="dashboard">
+  <div class="dashboard-header">
+    <div>
+      <h1 class="dashboard-greeting">{{ greeting() }}, {{ user()?.name || 'Kullanıcı' }}</h1>
+      <p class="dashboard-date">{{ today() }}</p>
+    </div>
+    <div class="dashboard-header-actions">
+      @if (lastUpdated()) {
+        <span class="last-updated" [class.last-updated-error]="errorMessage()">
+          @if (errorMessage()) {
+            Veriler güncellenemedi · Son başarılı veri: {{ lastUpdated() }}
+          } @else {
+            Son güncelleme: {{ lastUpdated() }}
+          }
+        </span>
+      }
+      <button class="dh-btn" (click)="refresh()" [disabled]="isLoading()" aria-label="Yenile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" [class.spinning]="isLoading()"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+        {{ isLoading() ? 'Yükleniyor…' : 'Yenile' }}
+      </button>
+    </div>
+  </div>
+
+  @if (errorMessage() && !dashboardData()) {
+    <div class="error-state">
+      <div class="error-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="28" height="28"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </div>
+      <h3 class="error-title">Veri alınamadı</h3>
+      <p class="error-desc">{{ errorMessage() }}</p>
+      <button class="retry-btn" (click)="refresh()">Tekrar dene</button>
+    </div>
+  } @else {
+    <!-- KPI Grid -->
+    <div class="kpi-grid" role="region" aria-label="Temel metrikler">
+      @for (kpi of kpis(); track kpi.id) {
+        <div class="kpi-card" [class.clickable]="!!kpi.route" (click)="kpi.route && navigate(kpi.route)" [@fadeAnimation]>
+          <div class="kpi-card-header">
+            <span class="kpi-icon" [style.background]="kpi.color + '15'" [style.color]="kpi.color" [innerHTML]="kpi.icon | safeHtml"></span>
+            @if (kpi.change !== 0) {
+              <span class="kpi-change" [class.kpi-change-up]="kpi.trend === 'up'" [class.kpi-change-down]="kpi.trend === 'down'">
+                {{ kpi.change > 0 ? '+' : '' }}{{ kpi.change }}%
+              </span>
+            }
+          </div>
+          <div class="kpi-value">{{ kpi.value }}<span class="kpi-unit">{{ kpi.unit }}</span></div>
+          <div class="kpi-label">{{ kpi.label }}</div>
+          @if (kpi.hint) {
+            <div class="kpi-hint">{{ kpi.hint }}</div>
+          }
+        </div>
+      } @empty {
+        @for (s of [1,2,3,4,5,6,7,8]; track s) {
+          <app-skeleton variant="kpi" style="min-height: 8rem;"/>
+        }
+      }
+    </div>
+
+    <!-- Main grid: Alerts + Quick actions + Upcoming -->
+    <div class="dashboard-grid-2col">
+      <!-- Alerts -->
+      <app-card header="Aktif Uyarılar" subtitle="Dikkat gerektiren durumlar">
+        <div class="alerts-list" role="list">
+          @for (alert of alerts(); track alert.id) {
+            <div class="alert-item" [class]="'alert-' + alert.type" role="listitem">
+              <div class="alert-icon">
+                @if (alert.type === 'danger') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                } @else if (alert.type === 'warning') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                } @else {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                }
+              </div>
+              <div class="alert-content">
+                <div class="alert-title">{{ alert.title }}</div>
+                <div class="alert-desc">{{ alert.description }}</div>
+              </div>
+              <div class="alert-right">
+                <span class="alert-time">{{ alert.time }}</span>
+                @if (alert.action) {
+                  <button class="alert-action" (click)="navigate(alert.action!.route)">{{ alert.action.label }}</button>
+                }
+              </div>
+            </div>
+          } @empty {
+            <app-empty-state title="Uyarı bulunmuyor" description="Tüm sistem normal çalışıyor"/>
+          }
+        </div>
+      </app-card>
+
+      <!-- Quick Access -->
+      <app-card header="Hızlı Erişim">
+        <div class="quick-grid">
+          @for (action of quickActions(); track action.id) {
+            <button class="quick-item" (click)="navigate(action.route)">
+              <span class="quick-icon" [style.background]="action.color + '15'" [style.color]="action.color" [innerHTML]="action.icon | safeHtml"></span>
+              <span class="quick-label">{{ action.label }}</span>
+            </button>
+          }
+        </div>
+      </app-card>
+    </div>
+
+    <!-- Upcoming shifts -->
+    <div class="dashboard-section">
+      <app-card header="Yaklaşan Vardiyalar">
+        <div class="upcoming-list" role="list">
+          @for (shift of upcomingShifts(); track shift.id) {
+            <div class="upcoming-item" role="listitem">
+              <div class="upcoming-date">
+                <span class="upcoming-day">{{ shift.day }}</span>
+                <span class="upcoming-month">{{ shift.month }}</span>
+              </div>
+              <div class="upcoming-info">
+                <span class="upcoming-role">{{ shift.role }}</span>
+                <span class="upcoming-time">{{ shift.shiftLabel }} · {{ shift.start }} - {{ shift.end }}</span>
+              </div>
+              <app-badge [severity]="shift.status" [dot]="true">{{ shift.statusLabel }}</app-badge>
+            </div>
+          } @empty {
+            <app-empty-state title="Yaklaşan vardiya yok" description="İlerleyen günlerde planlanmış vardiya bulunmuyor"/>
+          }
+        </div>
+      </app-card>
+    </div>
+
+    <!-- Unit summary -->
+    <div class="dashboard-grid-3col">
+      @for (unit of unitSummary(); track unit.id) {
+        <app-card [clickable]="true" (click)="navigate(unit.route)">
+          <div class="unit-summary">
+            <div class="unit-summary-top">
+              <div class="unit-summary-icon" [style.background]="unit.color + '15'" [style.color]="unit.color" [innerHTML]="unit.icon | safeHtml"></div>
+              <span class="unit-summary-name">{{ unit.label }}</span>
+              @if (unit.missingAssignments > 0) {
+                <span class="unit-missing">{{ unit.missingAssignments }} eksik</span>
+              }
+            </div>
+            <div class="unit-summary-stats">
+              <div class="us-stat">
+                <span class="us-value">{{ unit.activeDevices }}</span>
+                <span class="us-label">Cihaz</span>
+              </div>
+              <div class="us-stat">
+                <span class="us-value">{{ unit.staffCount }}</span>
+                <span class="us-label">Personel</span>
+              </div>
+              <div class="us-stat">
+                <span class="us-value">{{ unit.occupancy }}%</span>
+                <span class="us-label">Doluluk</span>
+              </div>
+            </div>
+          </div>
+        </app-card>
+      }
+    </div>
+  }
+</div>

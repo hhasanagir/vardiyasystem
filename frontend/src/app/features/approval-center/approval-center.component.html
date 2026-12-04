@@ -1,0 +1,275 @@
+<div class="page">
+  @if (errorMessage()) {
+    <div class="error-state" style="margin-bottom: 16px;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <p>{{ errorMessage() }}</p>
+      <button class="btn btn-ghost btn-sm" (click)="errorMessage.set(null)">Kapat</button>
+    </div>
+  }
+
+  <div class="approval-layout">
+    <aside class="sidebar-panel">
+      <div class="sidebar-header">
+        <h3>Bekleyen Onaylar</h3>
+        <span class="badge badge-warning">{{ pendingApprovals().length }}</span>
+      </div>
+      <div class="list-items">
+        @for (item of pendingApprovals(); track item.id) {
+          <div class="list-item" [class.active]="selectedId() === item.id" (click)="selectSchedule(item)">
+            <div class="item-left">
+              <div class="item-unit-dot" [style.background]="getUnitColor(item.unit)"></div>
+              <div class="item-info">
+                <span class="item-title">{{ getUnitLabel(item.unit) }}</span>
+                <span class="item-subtitle">{{ item.month }}/{{ item.year }} · v{{ item.version }}</span>
+              </div>
+            </div>
+            <div class="item-right">
+              <span class="item-user">{{ item.workflow?.submittedBy || '—' }}</span>
+            </div>
+          </div>
+        } @empty {
+          <div class="empty-state" style="padding: 48px 16px;">
+            <h3>Onay Bekleyen Yok</h3>
+            <p>Bekleyen program bulunamadı</p>
+          </div>
+        }
+      </div>
+    </aside>
+
+    <main class="detail-panel">
+      @if (!selectedSchedule()) {
+        <div class="empty-state" style="padding: 96px 24px;">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="9" x2="15" y2="9"/></svg>
+          <h3>Program Seçin</h3>
+          <p>İncelemek için bir program seçin</p>
+        </div>
+      } @else {
+        <div class="detail-header">
+          <div class="detail-title-row">
+            <h2>{{ getUnitLabel(selectedSchedule()!.unit) }} · {{ selectedSchedule()!.month }}/{{ selectedSchedule()!.year }}</h2>
+            <span class="badge" [class.badge-info]="selStatus() === 'review' || selStatus() === 'under_review'" [class.badge-success]="selStatus() === 'approved'" [class.badge-error]="selStatus() === 'rejected'" [class.badge-neutral]="selStatus() === 'draft'">
+              {{ getStatusLabel(selectedSchedule()!.status) }}
+            </span>
+            <span class="badge badge-neutral">v{{ selectedSchedule()!.version }}</span>
+          </div>
+          <div class="detail-actions">
+            @if ((selStatus() === 'under_review' || selStatus() === 'review') && canApprove()) {
+              <button class="btn btn-success" (click)="openApproveDialog()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                Onayla
+              </button>
+              <button class="btn btn-danger" (click)="openRejectDialog()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                Reddet
+              </button>
+            }
+            @if (selectedSchedule()!.status === 'approved' && canPublish()) {
+              <button class="btn btn-primary" (click)="showPublishModal.set(true)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                Yayınla
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- Workflow Compliance -->
+        <div class="compliance-section card" style="margin-bottom: 16px;">
+          <div class="card-header"><h3>Uygunluk Kontrolü</h3></div>
+          <div class="compliance-grid">
+            @for (check of complianceChecks(); track check.label) {
+              <div class="compliance-item" [class.compliant]="check.passed" [class.failed]="!check.passed">
+                <span class="compliance-icon">{{ check.passed ? '✓' : '✗' }}</span>
+                <div class="compliance-info">
+                  <span class="compliance-label">{{ check.label }}</span>
+                  <span class="compliance-status">{{ check.passed ? 'Geçti' : 'Başarısız' }}</span>
+                  @if (check.detail) { <span class="compliance-detail">{{ check.detail }}</span> }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Workflow Timeline -->
+        <div class="workflow-section card" style="margin-bottom: 16px;">
+          <div class="card-header"><h3>İş Akışı</h3></div>
+          <div class="workflow-steps">
+            <div class="workflow-step active"><span class="step-dot"></span><span>Taslak</span></div>
+            <div class="workflow-line" [class.done]="isAtLeast('review')"></div>
+            <div class="workflow-step" [class.active]="isAtLeast('review')" [class.done]="isAtLeast('review')">
+              <span class="step-dot"></span><span>İnceleme</span>
+            </div>
+            <div class="workflow-line" [class.done]="isAtLeast('approved')"></div>
+            <div class="workflow-step" [class.active]="isAtLeast('approved')" [class.done]="isAtLeast('approved')">
+              <span class="step-dot"></span><span>Onay</span>
+            </div>
+            <div class="workflow-line" [class.done]="isAtLeast('published')"></div>
+            <div class="workflow-step" [class.active]="isAtLeast('published')" [class.done]="isAtLeast('published')">
+              <span class="step-dot"></span><span>Yayın</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Info Cards -->
+        <div class="info-section card" style="margin-bottom: 16px;">
+          <div class="card-header"><h3>Program Bilgisi</h3></div>
+          <div class="grid-4">
+            <div class="info-item">
+              <span class="info-label">Atama Sayısı</span>
+              <span class="info-value">{{ selectedSchedule()!.assignments.length }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Oluşturan</span>
+              <span class="info-value">{{ selectedSchedule()!.createdBy }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Oluşturulma</span>
+              <span class="info-value">{{ selectedSchedule()!.createdAt | date:'dd.MM.yyyy' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Güncelleme</span>
+              <span class="info-value">{{ selectedSchedule()!.updatedAt | date:'dd.MM.yyyy' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="card">
+          <div class="card-header" style="margin-bottom: 0; border-bottom: 1px solid var(--border-subtle);">
+            <div style="display:flex; gap: 0;">
+              <button class="tab" [class.active]="activeTab() === 'versions'" (click)="activeTab.set('versions')">Versiyon Geçmişi</button>
+              <button class="tab" [class.active]="activeTab() === 'diff'" (click)="activeTab.set('diff')">Karşılaştır</button>
+              <button class="tab" [class.active]="activeTab() === 'assignments'" (click)="activeTab.set('assignments')">Atamalar</button>
+            </div>
+          </div>
+
+          @if (activeTab() === 'versions') {
+            @if (versionHistory().length === 0) {
+              <div class="empty-state"><p>Versiyon geçmişi bulunamadı</p></div>
+            } @else {
+              <div style="padding: 16px 0;">
+                @for (v of versionHistory(); track v.version) {
+                  <div class="version-item">
+                    <div class="version-dot"></div>
+                    <div class="version-info">
+                      <span class="version-title">Versiyon {{ v.version }}</span>
+                      <span class="version-date">{{ formatDate(v.createdAt) }}</span>
+                      <span class="version-author">{{ v.createdByName || v.createdBy }}</span>
+                      @if (v.comment) { <p class="version-comment">{{ v.comment }}</p> }
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          }
+
+          @if (activeTab() === 'diff') {
+            <div style="padding: 16px 0;">
+              <div class="diff-controls">
+                <div class="diff-selector">
+                  <label>Kaynak</label>
+                  <select [(ngModel)]="diffFromVersion" (change)="loadDiff()">
+                    @for (v of versionHistory(); track v.version) { <option [value]="v.version">v{{ v.version }}</option> }
+                  </select>
+                </div>
+                <span class="diff-arrow">&rarr;</span>
+                <div class="diff-selector">
+                  <label>Hedef</label>
+                  <select [(ngModel)]="diffToVersion" (change)="loadDiff()">
+                    @for (v of versionHistory(); track v.version) { <option [value]="v.version">v{{ v.version }}</option> }
+                  </select>
+                </div>
+              </div>
+
+              @if (diffResult(); as diff) {
+                <div style="display:flex; gap: 8px; margin-bottom: 12px;">
+                  <span class="badge badge-success">{{ diff.diff.added.length }} Ekleme</span>
+                  <span class="badge badge-error">{{ diff.diff.removed.length }} Silme</span>
+                  <span class="badge badge-info">{{ diff.diff.modified.length }} Değişiklik</span>
+                </div>
+                <div class="diff-entries">
+                  @for (a of diff.diff.added; track a.id) {
+                    <div class="diff-row added"><span class="diff-sign">+</span><span class="diff-device">{{ a.deviceId }}</span><span class="diff-date">{{ a.date }}</span><span class="diff-shift">{{ a.shiftType }}</span><span class="diff-personnel">{{ a.personnelName || a.personnelId }}</span></div>
+                  }
+                  @for (a of diff.diff.removed; track a.id) {
+                    <div class="diff-row removed"><span class="diff-sign">-</span><span class="diff-device">{{ a.deviceId }}</span><span class="diff-date">{{ a.date }}</span><span class="diff-shift">{{ a.shiftType }}</span><span class="diff-personnel">{{ a.personnelName || a.personnelId }}</span></div>
+                  }
+                  @for (a of diff.diff.modified; track a.id) {
+                    <div class="diff-row modified"><span class="diff-sign">~</span><span class="diff-device">{{ a.deviceId }}</span><span class="diff-date">{{ a.date }}</span><span class="diff-shift">{{ a.shiftType }}</span><span class="diff-personnel">{{ a.personnelName || a.personnelId }}</span></div>
+                  }
+                </div>
+              } @else {
+                <div class="empty-state"><p>Karşılaştırma için versiyon seçin</p></div>
+              }
+            </div>
+          }
+
+          @if (activeTab() === 'assignments') {
+            <div style="padding: 16px 0;">
+              <div class="assignments-table">
+                <div class="table-header"><span>Cihaz</span><span>Tarih</span><span>Vardiya</span><span>Personel</span></div>
+                @for (a of selectedSchedule()!.assignments; track a.id) {
+                  <div class="table-row"><span>{{ a.deviceId }}</span><span>{{ a.date }}</span><span>{{ a.shiftType }}</span><span>{{ a.personnelName || a.personnelId }}</span></div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </main>
+  </div>
+</div>
+
+@if (showApproveDialog()) {
+  <div class="modal-overlay" (click)="showApproveDialog.set(false)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header"><h3>Programı Onayla</h3><button class="btn btn-ghost btn-sm" (click)="showApproveDialog.set(false)">&times;</button></div>
+      <div class="modal-body">
+        <p style="margin-bottom: 12px; color: var(--text-secondary);">{{ getUnitLabel(selectedSchedule()!.unit) }} - {{ selectedSchedule()!.month }}/{{ selectedSchedule()!.year }}</p>
+        <div style="display:flex; flex-direction: column; gap: 6px;">
+          <label style="font-size: 13px; color: var(--text-secondary);">Yorum (isteğe bağlı)</label>
+          <textarea class="input" [(ngModel)]="approveComment" placeholder="Onay notu..." style="min-height: 80px; resize: vertical;"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" (click)="showApproveDialog.set(false)">İptal</button>
+        <button class="btn btn-success" (click)="approve()" [disabled]="isLoading()">{{ isLoading() ? 'Onaylanıyor...' : 'Onayla' }}</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showRejectDialog()) {
+  <div class="modal-overlay" (click)="showRejectDialog.set(false)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header"><h3>Programı Reddet</h3><button class="btn btn-ghost btn-sm" (click)="showRejectDialog.set(false)">&times;</button></div>
+      <div class="modal-body">
+        <p style="margin-bottom: 12px; color: var(--text-secondary);">{{ getUnitLabel(selectedSchedule()!.unit) }} - {{ selectedSchedule()!.month }}/{{ selectedSchedule()!.year }}</p>
+        <div style="display:flex; flex-direction: column; gap: 6px;">
+          <label style="font-size: 13px; color: var(--text-secondary);">Reddetme Nedeni <span style="color: var(--status-error);">*</span></label>
+          <textarea class="input" [(ngModel)]="rejectReason" placeholder="Reddetme sebebini açıklayın..." style="min-height: 80px; resize: vertical;"></textarea>
+          @if (rejectError()) { <span style="font-size: 12px; color: var(--status-error);">{{ rejectError() }}</span> }
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" (click)="showRejectDialog.set(false)">İptal</button>
+        <button class="btn btn-danger" (click)="reject()" [disabled]="isLoading()">{{ isLoading() ? 'Reddediliyor...' : 'Reddet' }}</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showPublishModal()) {
+  <div class="modal-overlay" (click)="showPublishModal.set(false)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header"><h3>Programı Yayımla</h3><button class="btn btn-ghost btn-sm" (click)="showPublishModal.set(false)">&times;</button></div>
+      <div class="modal-body">
+        <p style="margin-bottom: 12px; color: var(--text-secondary);">{{ getUnitLabel(selectedSchedule()!.unit) }} - {{ selectedSchedule()!.month }}/{{ selectedSchedule()!.year }}</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" (click)="showPublishModal.set(false)">İptal</button>
+        <button class="btn btn-primary" (click)="publish()" [disabled]="isLoading()">{{ isLoading() ? 'Yayımlanıyor...' : 'Yayımla' }}</button>
+      </div>
+    </div>
+  </div>
+}
+

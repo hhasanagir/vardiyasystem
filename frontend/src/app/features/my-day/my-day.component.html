@@ -1,0 +1,183 @@
+<div class="my-day-page">
+
+
+  @if (error()) {
+    <div class="error-banner"><span>{{ error() }}</span></div>
+  }
+
+  @if (loading()) {
+    <div class="skeleton-list">
+      @for (i of [1,2,3]; track i) {
+        <div class="skeleton-card"><div class="skeleton-shimmer" style="width:100%;height:120px;border-radius:var(--radius-lg)"></div></div>
+      }
+    </div>
+  } @else {
+    <div class="dashboard-grid">
+      <div class="card shift-card">
+        <div class="card-header"><h3>Bugünkü Vardiya</h3></div>
+        <div class="card-body">
+          @if (data()?.shift; as ts) {
+            <div class="shift-display" [class.night]="ts.shiftType === 'night'">
+              <div class="shift-type-badge">{{ ts.shiftLabel }}</div>
+              <div class="shift-times">
+                <span class="shift-time">{{ ts.startTime }}</span>
+                <span class="shift-sep">—</span>
+                <span class="shift-time">{{ ts.endTime }}</span>
+              </div>
+              <span class="badge" [class.badge-success]="ts.isConfirmed" [class.badge-neutral]="!ts.isConfirmed">
+                {{ ts.isConfirmed ? 'Onaylı' : 'Planlandı' }}
+              </span>
+              <div class="shift-device">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                {{ ts.deviceName || ts.deviceCode || 'Cihaz yok' }}
+              </div>
+              @if (ts.isConfirmed) {
+                <div class="progress-section">
+                  <div class="progress-bar"><div class="progress-fill" [style.width.%]="shiftProgress()"></div></div>
+                  <span class="progress-label">%{{ shiftProgress() }} tamamlandı</span>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="empty-state">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <span>Bugün vardiya yok</span>
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="card tasks-card wide-card">
+        <div class="card-header"><h3>Görevler</h3><span class="card-badge">{{ data()?.taskProgress?.completed }}/{{ data()?.taskProgress?.total }}</span></div>
+        <div class="card-body">
+          @if (tasks().length === 0) {
+            <div class="empty-state-sm"><span>Bugün için görev bulunmuyor</span></div>
+          } @else {
+            <div class="task-list">
+              @for (task of tasks(); track task.id) {
+                <button class="task-item touch-target" [class.completed]="task.status === 'completed'" (click)="toggleTask(task)">
+                  <span class="task-check" [class.checked]="task.status === 'completed'">
+                    @if (task.status === 'completed') {
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                    }
+                  </span>
+                  <span class="task-label">{{ task.label }}</span>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      @if ((data()?.activeIncidents?.length ?? 0) > 0) {
+        <div class="card incidents-card">
+          <div class="card-header"><h3>Aktif Arızalar</h3><span class="card-badge badge-error">{{ data()?.activeIncidents?.length }}</span></div>
+          <div class="card-body">
+            @for (inc of data()?.activeIncidents; track inc.id) {
+              <div class="incident-item touch-target" [class.severity-critical]="inc.severity === 'critical'">
+                <div class="incident-meta">
+                  <span class="incident-type">{{ inc.issueType }}</span>
+                  <span class="incident-device">{{ inc.deviceName || inc.deviceCode || '' }}</span>
+                </div>
+                <span class="severity-tag" [class]="'sev-' + inc.severity">{{ inc.severity }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      @if ((data()?.pendingSwapRequests?.length ?? 0) > 0) {
+        <div class="card swaps-card">
+          <div class="card-header"><h3>Bekleyen Vardiya Talepleri</h3><span class="card-badge badge-warn">{{ data()?.pendingSwapRequests?.length }}</span></div>
+          <div class="card-body">
+            @for (req of data()?.pendingSwapRequests; track req.id) {
+              <div class="swap-item touch-target">
+                <span class="swap-reason">{{ req.reason || 'Sebep belirtilmedi' }}</span>
+                <span class="swap-date">{{ formatRelative(req.createdAt) }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <div class="card next-card">
+        <div class="card-header"><h3>Sonraki Vardiya</h3></div>
+        <div class="card-body">
+          @if (data()?.nextShift; as ns) {
+            <div class="next-display" [class.night]="ns.shiftType === 'night'">
+              <div class="next-date-row">
+                <span class="next-date">{{ formatDate(ns.date) }}</span>
+                <span class="next-day">{{ getDayName(ns.date) }}</span>
+              </div>
+              <div class="next-type">{{ ns.shiftLabel }}</div>
+              <div class="next-time">{{ ns.startTime }} - {{ ns.endTime }}</div>
+              <div class="next-device">{{ ns.deviceName || ns.deviceCode }}</div>
+              @if (countdownStr()) {
+                <div class="countdown">{{ countdownStr() }}</div>
+              }
+            </div>
+          } @else {
+            <div class="empty-state-sm">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              <span>Sonraki vardiya yok</span>
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="card summary-card">
+        <div class="card-header"><h3>Kalan Süre</h3></div>
+        <div class="card-body">
+          @if (data()?.attendance?.status === 'active') {
+            <div class="remaining-display">
+              <div class="remaining-value">{{ remainingHours() }}<span class="remaining-unit">sa</span></div>
+              <div class="remaining-label">vardiya bitimine kalan</div>
+              <div class="elapsed-row">
+                <span class="elapsed-label">Geçen süre:</span>
+                <span class="elapsed-value">{{ elapsedTime() }}</span>
+              </div>
+            </div>
+          } @else {
+            <div class="empty-state-sm">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span>Vardiya başlatılmadı</span>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <div class="action-bar">
+    @if (data()?.attendance; as att) {
+      @if (att.status === 'none' || att.status === 'completed') {
+        <button class="action-btn action-primary touch-target" (click)="clockIn()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>Vardiya Başlat</span>
+        </button>
+      }
+      @if (att.status === 'active') {
+        <button class="action-btn action-danger touch-target" (click)="clockOut()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          <span>Vardiyayı Bitir</span>
+        </button>
+      }
+    }
+    <button class="action-btn action-secondary touch-target" (click)="goToSchedule()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>Vardiyalarım</span>
+    </button>
+    <button class="action-btn action-secondary touch-target" (click)="goToSwap()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+      <span>Vardiya Değiş</span>
+    </button>
+    <button class="action-btn action-secondary touch-target" (click)="goToIncident()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <span>Arıza Bildir</span>
+    </button>
+    <button class="action-btn action-secondary touch-target" (click)="goToHandover()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      <span>Devir Notu</span>
+    </button>
+  </div>
+</div>

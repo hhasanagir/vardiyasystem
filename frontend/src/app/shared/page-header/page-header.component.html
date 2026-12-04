@@ -1,0 +1,55 @@
+@if (context(); as ctx) {
+  <div class="page-header">
+    <div class="page-header-left">
+      @if (ctx.breadcrumbs.length > 0) {
+        <nav class="breadcrumbs">
+          @for (crumb of ctx.breadcrumbs; track crumb.label; let last = $last) {
+            @if (crumb.path && !last) {
+              <a class="breadcrumb-link" [routerLink]="crumb.path">{{ crumb.label }}</a>
+              <span class="breadcrumb-sep">/</span>
+            }
+          }
+        </nav>
+      }
+      <div class="title-row">
+        <h1 class="page-header-title">{{ ctx.title }}</h1>
+        @if (ctx.status) {
+          <span class="page-status" [class.status-success]="ctx.status.color === 'success'"
+                [class.status-warning]="ctx.status.color === 'warning'"
+                [class.status-error]="ctx.status.color === 'error'"
+                [class.status-info]="ctx.status.color === 'info'">
+            <span class="page-status-dot" [class.pulse]="ctx.status.pulse"></span>
+            {{ ctx.status.label }}
+          </span>
+        }
+      </div>
+      @if (ctx.subtitle) {
+        <p class="page-header-subtitle">{{ ctx.subtitle }}</p>
+      }
+    </div>
+    <div class="page-header-right">
+      @if (ctx.lastUpdated) {
+        <span class="last-updated">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+          </svg>
+          {{ ctx.lastUpdated | date:'HH:mm' }}
+        </span>
+      }
+      @if (visibleActions().length > 0) {
+        <div class="page-header-actions">
+          @for (action of visibleActions(); track action.id) {
+            <button class="page-header-btn" [class.btn-primary]="action.severity === 'primary'"
+                    [class.btn-success]="action.severity === 'success'"
+                    [class.btn-danger]="action.severity === 'danger'"
+                    [class.btn-ghost]="!action.severity || action.severity === 'ghost'"
+                    (click)="actionClick.emit(action.id)">
+              <span [innerHTML]="sanitizeIcon(action.icon)"></span>
+              {{ action.label }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+  </div>
+}

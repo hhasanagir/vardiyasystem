@@ -1,0 +1,152 @@
+<div class="cmd-base" [class.fullscreen]="isFullscreen()">
+  <header class="cmd-header">
+    <div class="header-left">
+      <h1>Radyoloji Komuta Merkezi</h1>
+      <span class="live-badge" [class.connecting]="footerStatus().css === 'connecting'" [class.error]="footerStatus().css === 'error'" [class.offline]="footerStatus().css === 'offline'">
+        <span class="live-dot"></span>
+        <span class="live-text">{{ liveBadgeLabel() }}</span>
+      </span>
+    </div>
+    <div class="header-center">
+      <span class="header-time">{{ currentTime() }}</span>
+      <span class="header-date">{{ currentDate() }}</span>
+      <span class="header-org">{{ orgName() }}</span>
+    </div>
+    <div class="header-right">
+      @if (lastUpdate(); as lu) {
+        <span class="update-time">Son güncelleme: {{ lu }}</span>
+      }
+      <button class="header-btn" (click)="toggleFullscreen()" title="Tam Ekran">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
+          <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+        </svg>
+      </button>
+      <button class="header-btn" (click)="refresh()" title="Yenile">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="error-banner">{{ error() }}</div>
+  }
+
+  @if (loading() && !data()) {
+    <div class="loading-screen">
+      <div class="spinner"></div>
+      <span>Komuta merkezi başlatılıyor...</span>
+    </div>
+  }
+
+  @if (data(); as d) {
+    <main class="cmd-grid">
+      <!-- 1 — Active Staff -->
+      <div class="widget staff-widget">
+        <div class="widget-header"><span class="widget-icon">&#x1F465;</span><span class="widget-label">Aktif Personel</span></div>
+        <div class="widget-body">
+          <span class="widget-value">{{ d.activeStaff.count }}</span>
+          <span class="widget-sub">/ {{ d.activeStaff.total }} toplam</span>
+        </div>
+        <div class="widget-bar"><div class="bar-fill" [style.width.%]="staffPercent()"></div></div>
+      </div>
+
+      <!-- 2 — Devices -->
+      <div class="widget devices-widget">
+        <div class="widget-header"><span class="widget-icon">&#x1F4F1;</span><span class="widget-label">Cihazlar</span></div>
+        <div class="widget-body split">
+          <div class="stat"><span class="stat-value online">{{ d.devices.online }}</span><span class="stat-label">Çevrimiçi</span></div>
+          <div class="stat"><span class="stat-value offline">{{ d.devices.offline }}</span><span class="stat-label">Çevrimdışı</span></div>
+        </div>
+        <div class="widget-sub-label">Toplam {{ d.devices.total }} cihaz</div>
+      </div>
+
+      <!-- 3 — Open Incidents -->
+      <div class="widget incidents-widget">
+        <div class="widget-header"><span class="widget-icon">&#x26A0;</span><span class="widget-label">Açık Arızalar</span></div>
+        <div class="widget-body">
+          <span class="widget-value" [class.high]="d.openIncidents.count > 0">{{ d.openIncidents.count }}</span>
+        </div>
+        @if (d.openIncidents.count > 0) {
+          <div class="widget-footer warn">Müdahale gerekiyor</div>
+        } @else {
+          <div class="widget-footer ok">Tüm sistemler normal</div>
+        }
+      </div>
+
+      <!-- 4 — Critical Alerts -->
+      <div class="widget alerts-widget">
+        <div class="widget-header"><span class="widget-icon">&#x1F514;</span><span class="widget-label">Kritik Uyarılar</span></div>
+        <div class="widget-body">
+          <span class="widget-value critical" [class.pulse-warn]="d.criticalAlerts.count > 0">{{ d.criticalAlerts.count }}</span>
+        </div>
+        @if (d.criticalAlerts.count > 0) {
+          <div class="alert-ticker">
+            @for (a of d.criticalAlerts.items.slice(0, 3); track a.id) {
+              <div class="alert-item">{{ a.issueType }}</div>
+            }
+          </div>
+        } @else {
+          <div class="widget-footer ok">Uyarı yok</div>
+        }
+      </div>
+
+      <!-- 5 — Missing Staffing -->
+      <div class="widget missing-widget">
+        <div class="widget-header"><span class="widget-icon">&#x2757;</span><span class="widget-label">Eksik Personel</span></div>
+        <div class="widget-body">
+          <span class="widget-value" [class.high]="d.missingStaffing.count > 0">{{ d.missingStaffing.count }}</span>
+          <span class="widget-sub">eksik kadro</span>
+        </div>
+        @if (d.missingStaffing.count === 0) {
+          <div class="widget-footer ok">Tam kadro</div>
+        } @else {
+          <div class="widget-footer warn">Kadro açığı var</div>
+        }
+      </div>
+
+      <!-- 6 — Swap Requests -->
+      <div class="widget swap-widget">
+        <div class="widget-header"><span class="widget-icon">&#x1F504;</span><span class="widget-label">Vardiya Değişim</span></div>
+        <div class="widget-body">
+          <span class="widget-value" [class.high]="d.pendingSwapRequests.count > 0">{{ d.pendingSwapRequests.count }}</span>
+          <span class="widget-sub">onay bekleyen</span>
+        </div>
+        @if (d.pendingSwapRequests.count === 0) {
+          <div class="widget-footer ok">Bekleyen talep yok</div>
+        }
+      </div>
+
+      <!-- 7 — Attendance -->
+      <div class="widget attendance-widget">
+        <div class="widget-header"><span class="widget-icon">&#x1F4CB;</span><span class="widget-label">Devam Durumu</span></div>
+        <div class="widget-rows">
+          <div class="row-item"><span class="row-value ok">{{ d.attendance.clockedIn }}</span><span class="row-label">Giriş Yaptı</span></div>
+          <div class="row-item"><span class="row-value warn">{{ d.attendance.notClocked }}</span><span class="row-label">Giriş Yapmadı</span></div>
+          <div class="row-item"><span class="row-value muted">{{ d.attendance.clockedOut }}</span><span class="row-label">Çıkış Yaptı</span></div>
+        </div>
+      </div>
+
+      <!-- 8 — Coverage -->
+      <div class="widget coverage-widget">
+        <div class="widget-header"><span class="widget-icon">&#x1F4CA;</span><span class="widget-label">Vardiya Doluluk</span></div>
+        <div class="widget-body">
+          <div class="coverage-ring">
+            <svg viewBox="0 0 36 36" class="ring-svg">
+              <path class="ring-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+              <path class="ring-fill" [attr.stroke-dasharray]="d.coveragePercent + ', 100'" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+            </svg>
+            <span class="ring-value">{{ d.coveragePercent }}%</span>
+          </div>
+        </div>
+      </div>
+    </main>
+  }
+
+  <footer class="cmd-footer">
+    <span class="footer-status" [class.online]="footerStatus().css === 'online'" [class.connecting]="footerStatus().css === 'connecting'" [class.error]="footerStatus().css === 'error'" [class.offline]="footerStatus().css === 'offline'">&#x25CF; {{ footerStatus().label }}</span>
+    <span class="footer-refresh">Otomatik yenileme: {{ autoRefreshInterval }}s</span>
+  </footer>
+</div>

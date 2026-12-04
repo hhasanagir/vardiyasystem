@@ -1,0 +1,89 @@
+<div class="recs-page">
+  <div class="recs-header">
+    <div>
+      <h1>Akıllı Öneriler</h1>
+      <p class="recs-subtitle">Kural ve analiz motoru tarafından üretilen vardiya optimizasyon önerileri</p>
+    </div>
+    <div class="recs-summary">
+      <div class="recs-stat">
+        <span class="recs-stat-value">{{ highPriority() }}</span>
+        <span class="recs-stat-label">Yüksek Öncelik</span>
+      </div>
+      <div class="recs-stat">
+        <span class="recs-stat-value">{{ mediumPriority() }}</span>
+        <span class="recs-stat-label">Orta</span>
+      </div>
+      <div class="recs-stat">
+        <span class="recs-stat-value">{{ lowPriority() }}</span>
+        <span class="recs-stat-label">Düşük</span>
+      </div>
+    </div>
+  </div>
+
+  @if (loadError()) {
+    <div class="recs-note">Öneriler yüklenemedi: {{ loadError() }}</div>
+  }
+  @if (loading()) {
+    <div class="recs-note">Öneriler yükleniyor...</div>
+  }
+
+  <!-- Filters -->
+  <div class="recs-filters" role="tablist" aria-label="Öneri filtreleri">
+    @for (f of filters; track f.id) {
+      <button class="recs-filter" [class.active]="activeFilter() === f.id" (click)="activeFilter.set(f.id)" role="tab" [attr.aria-selected]="activeFilter() === f.id">
+        {{ f.label }}
+        @if (f.id === 'all') { <span class="filter-count">{{ recommendations().length }}</span> }
+        @if (f.id === 'high') { <span class="filter-count f-high">{{ highPriority() }}</span> }
+      </button>
+    }
+  </div>
+
+  <!-- Recommendations List -->
+  <div class="recs-list" role="list">
+    @for (rec of filtered(); track rec.id) {
+      <div class="rec-card" [class]="'rec-priority-' + rec.priority" role="listitem">
+        <div class="rec-left">
+          <div class="rec-icon" [class]="'rec-icon-' + rec.type">
+            @if (rec.type === 'swap') {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 014-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg>
+            } @else if (rec.type === 'coverage') {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+            } @else if (rec.type === 'fairness') {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            } @else {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            }
+          </div>
+        </div>
+        <div class="rec-content">
+          <div class="rec-title-row">
+            <span class="rec-title">{{ rec.title }}</span>
+            <app-badge [severity]="rec.priority === 'high' ? 'danger' : rec.priority === 'medium' ? 'warning' : 'info'">{{ rec.priority === 'high' ? 'Yüksek' : rec.priority === 'medium' ? 'Orta' : 'Düşük' }}</app-badge>
+          </div>
+          <p class="rec-desc">{{ rec.description }}</p>
+          <div class="rec-impacts">
+            @for (imp of rec.impact; track imp.label) {
+              <div class="rec-impact" [style.color]="imp.color">
+                <span class="rec-impact-value">{{ imp.value }}</span>
+                <span class="rec-impact-label">{{ imp.label }}</span>
+              </div>
+            }
+          </div>
+          <div class="rec-footer">
+            <span class="rec-source">{{ rec.source }}</span>
+            <span class="rec-time">{{ rec.createdAt }}</span>
+            @if (rec.actionable && !busyId()) {
+              <button class="rec-apply" (click)="applyRec(rec)">Uygula</button>
+              <button class="rec-dismiss" (click)="dismissRec(rec)" aria-label="Öneriyi kapat">X</button>
+            }
+            @if (busyId() === rec.id) {
+              <span class="rec-busy">İşleniyor...</span>
+            }
+          </div>
+        </div>
+      </div>
+    } @empty {
+      <app-empty-state title="Öneri bulunmuyor" description="Tüm metrikler hedef aralığında"/>
+    }
+  </div>
+</div>
