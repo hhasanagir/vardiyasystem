@@ -33,9 +33,19 @@ export class PublishDialogComponent {
   openDialog(): void {
     this.open.set(true);
     this.publishing.set(false);
+    this.store.setPublishing(false);
+  }
+
+  onClose(): void {
+    this.open.set(false);
+    this.publishing.set(false);
+    this.store.setPublishing(false);
+    this.close.emit();
   }
 
   reset(): void {
+    this.open.set(false);
     this.publishing.set(false);
+    this.store.setPublishing(false);
   }
 }
