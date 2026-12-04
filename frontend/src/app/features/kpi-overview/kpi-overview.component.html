@@ -1,0 +1,79 @@
+<div class="kpi-page">
+  <div class="kpi-header">
+    <div>
+      <h1>KPI Gösterge Paneli</h1>
+      <p class="kpi-subtitle">{{ selectedPeriod() }} dönemi performans metrikleri</p>
+    </div>
+    <div class="kpi-controls">
+      <select class="kpi-select" [ngModel]="selectedPeriod()" (ngModelChange)="selectedPeriod.set($event)">
+        <option value="this-month">Bu Ay</option>
+        <option value="last-month">Geçen Ay</option>
+        <option value="this-quarter">Bu Çeyrek</option>
+        <option value="this-year">Bu Yıl</option>
+      </select>
+      <button class="kpi-refresh" (click)="refresh()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+        Yenile
+      </button>
+    </div>
+  </div>
+
+  <!-- Overall Score -->
+  <div class="overall-score-card" role="region" aria-label="Genel performans skoru">
+    <div class="overall-score-ring">
+      <svg viewBox="0 0 120 120" width="120" height="120">
+        <circle cx="60" cy="60" r="54" fill="none" stroke="var(--border-subtle)" stroke-width="8"/>
+        <circle cx="60" cy="60" r="54" fill="none" stroke="var(--primary)" stroke-width="8"
+          stroke-dasharray="339.292" [attr.stroke-dashoffset]="339.292 - (339.292 * overallScore() / 100)"
+          stroke-linecap="round" transform="rotate(-90 60 60)"/>
+      </svg>
+      <div class="overall-score-value">{{ overallScore() }}<span class="overall-score-unit">%</span></div>
+    </div>
+    <div class="overall-score-info">
+      <div class="overall-score-label">Genel Performans</div>
+      <div class="overall-score-trend" [class.trend-up]="overallTrend() > 0" [class.trend-down]="overallTrend() < 0">
+        {{ overallTrend() > 0 ? '+' : '' }}{{ overallTrend() }}% geçen döneme göre
+      </div>
+    </div>
+  </div>
+
+  <!-- Category Grid -->
+  <div class="category-grid">
+    @for (cat of categories(); track cat.id) {
+      <app-card [header]="cat.label" [class]="'cat-card'">
+        <div class="category-metrics">
+          @for (m of cat.metrics; track m.id) {
+            <div class="metric-row">
+              <div class="metric-header">
+                <span class="metric-label">{{ m.label }}</span>
+                <app-badge [severity]="getMetricSeverity(m)" [dot]="true">{{ getMetricStatus(m) }}</app-badge>
+              </div>
+              <div class="metric-values">
+                <span class="metric-current">{{ formatValue(m) }}</span>
+                <span class="metric-target">hedef: {{ formatTarget(m) }}</span>
+              </div>
+              <div class="metric-bar">
+                <div class="metric-bar-fill" [style.width.%]="getMetricPercent(m)" [style.background]="getMetricBarColor(m)"></div>
+              </div>
+              @if (m.trend !== 0) {
+                <div class="metric-trend" [class.trend-up]="m.trend > 0" [class.trend-down]="m.trend < 0">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12">
+                    @if (m.trend > 0) { <polyline points="18 15 12 9 6 15"/> }
+                    @if (m.trend < 0) { <polyline points="6 9 12 15 18 9"/> }
+                  </svg>
+                  {{ m.trend > 0 ? '+' : '' }}{{ m.trend }}%
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </app-card>
+    } @empty {
+      <div class="kpi-loading-grid">
+        @for (s of [1,2,3,4]; track s) {
+          <app-skeleton variant="card" style="min-height: 16rem;"/>
+        }
+      </div>
+    }
+  </div>
+</div>

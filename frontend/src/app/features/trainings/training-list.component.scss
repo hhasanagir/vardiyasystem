@@ -1,0 +1,78 @@
+.page { padding: 12px 16px; max-width: 1200px; margin: 0 auto; }
+.export-group { display: flex; gap: 4px; }
+.btn-ghost { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: transparent; color: var(--text-secondary); font-size: 11px; cursor: pointer; }
+.btn-ghost:hover { background: var(--bg-hover); color: var(--text-primary); }
+.btn-primary { background: #3b82f6; color: #fff; border: none; border-radius: var(--radius-md); cursor: pointer; }
+.btn-primary:hover { background: #2563eb; }
+.btn-sm { padding: 6px 12px; font-size: 11px; }
+.btn-xs { padding: 4px 8px; font-size: 10px; }
+
+.risk-bar { display: flex; gap: 8px; padding: 12px; margin-bottom: 12px; background: var(--bg-glass); border-radius: var(--radius-lg); overflow-x: auto; }
+.risk-stat { display: flex; flex-direction: column; align-items: center; min-width: 60px; padding: 0 8px; border-right: 1px solid var(--border-subtle); }
+.risk-stat:last-child { border-right: none; }
+.risk-value { font-size: 22px; font-weight: 700; line-height: 1; }
+.risk-label { font-size: 9px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+
+.filter-row { display: flex; gap: 8px; margin-bottom: 12px; }
+.filter-select, .filter-input { padding: 6px 10px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: rgba(15,23,42,0.5); color: var(--text-primary); font-size: 12px; }
+.filter-select { min-width: 120px; }
+.filter-input { flex: 1; max-width: 300px; }
+.filter-select:focus, .filter-input:focus { outline: none; border-color: #3b82f6; }
+
+.loading { display: flex; justify-content: center; padding: 48px; }
+.spinner { width: 24px; height: 24px; border: 3px solid var(--border-subtle); border-top-color: #3b82f6; border-radius: 50%; animation: spin 0.6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.training-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.training-card { background: var(--bg-glass); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); overflow: hidden; transition: border-color var(--transition-fast); }
+.training-card:hover { border-color: var(--border-default); }
+.training-header { display: flex; justify-content: space-between; align-items: flex-start; padding: 12px 14px; border-bottom: 1px solid var(--border-subtle); }
+.training-name { font-size: 14px; font-weight: 600; color: var(--text-primary); margin: 0; }
+.training-provider { font-size: 11px; color: var(--text-muted); display: block; margin-top: 1px; }
+.badge-neutral { background: rgba(100,116,139,0.2); }
+.badge-success { background: rgba(34,197,94,0.15); color: #4ade80; }
+.badge-warning { background: rgba(245,158,11,0.15); color: #fbbf24; }
+.badge-error { background: rgba(239,68,68,0.15); color: #ef4444; }
+
+.assignment-list { padding: 6px 14px; }
+.assignment-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border-subtle); gap: 8px; }
+.assignment-row:last-child { border-bottom: none; }
+.assignee-info { display: flex; flex-direction: column; }
+.assignee-name { font-size: 12px; font-weight: 500; color: var(--text-primary); }
+.assignee-role { font-size: 10px; color: var(--text-muted); }
+.assignee-date { font-size: 9px; color: var(--text-muted); }
+.assignee-right { display: flex; align-items: center; gap: 6px; }
+.assignee-expiry { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: var(--radius-sm); background: rgba(34,197,94,0.1); color: #22c55e; }
+.assignee-expiry.expired { background: rgba(239,68,68,0.1); color: #ef4444; }
+.assignee-expiry.expiring { background: rgba(245,158,11,0.1); color: #f59e0b; }
+.btn-icon { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 4px; font-size: 14px; }
+.btn-icon:hover { color: var(--text-primary); }
+.btn-icon-danger:hover { color: #ef4444; }
+.show-more { background: none; border: none; color: #3b82f6; font-size: 11px; cursor: pointer; padding: 4px 0; }
+.no-assignments { padding: 12px 14px; font-size: 12px; color: var(--text-muted); text-align: center; }
+
+.training-actions { display: flex; gap: 6px; padding: 8px 14px; border-top: 1px solid var(--border-subtle); }
+.btn-danger-text { color: #ef4444 !important; }
+.btn-danger-text:hover { background: rgba(239,68,68,0.1) !important; }
+
+.empty-state { text-align: center; padding: 48px; color: var(--text-muted); font-size: 13px; }
+
+.dialog-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.dialog { background: #1e293b; border: 1px solid var(--border-subtle); border-radius: var(--radius-xl); width: 100%; max-width: 420px; overflow: hidden; }
+.dialog-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border-subtle); }
+.dialog-header h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--text-primary); }
+.dialog-close { background: none; border: none; color: var(--text-muted); font-size: 20px; cursor: pointer; padding: 4px; }
+.dialog-body { padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
+.form-group { display: flex; flex-direction: column; gap: 4px; }
+.form-group label { font-size: 11px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; }
+.form-select, .form-input { padding: 8px 10px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: rgba(15,23,42,0.5); color: var(--text-primary); font-size: 13px; }
+.form-select:focus, .form-input:focus { outline: none; border-color: #3b82f6; }
+.form-error { padding: 6px 8px; background: rgba(239,68,68,0.1); border-radius: var(--radius-sm); font-size: 11px; color: #ef4444; }
+.dialog-footer { display: flex; gap: 8px; justify-content: flex-end; padding: 10px 18px; border-top: 1px solid var(--border-subtle); }
+
+@media (max-width: 768px) {
+  .risk-bar { gap: 4px; }
+  .risk-value { font-size: 18px; }
+  .filter-row { flex-wrap: wrap; }
+  .filter-input { max-width: 100%; }
+}

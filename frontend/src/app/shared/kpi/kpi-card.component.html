@@ -1,0 +1,29 @@
+<div class="kpi-card" [style.--kpi-color]="kpi().color" [class.kpi-card-sm]="size() === 'sm'" [class.kpi-card-lg]="size() === 'lg'">
+  <div class="kpi-icon-wrapper">
+    <div class="kpi-icon" [innerHTML]="kpi().icon | safeHtml"></div>
+  </div>
+  <div class="kpi-body">
+    <div class="kpi-value-row">
+      <span class="kpi-value">{{ kpi().value }}@if (kpi().unit) {<span class="kpi-unit">{{ kpi().unit }}</span>}</span>
+      @if (kpi().trend !== undefined && kpi().trend !== null) {
+        <span class="kpi-trend" [class.trend-up]="(kpi().trend ?? 0) >= 0" [class.trend-down]="(kpi().trend ?? 0) < 0">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+            @if ((kpi().trend ?? 0) >= 0) {
+              <polyline points="18 15 12 9 6 15"/>
+            } @else {
+              <polyline points="6 9 12 15 18 9"/>
+            }
+          </svg>
+          {{ (kpi().trend ?? 0) >= 0 ? '+' : '' }}{{ kpi().trend }}
+        </span>
+      }
+    </div>
+    <span class="kpi-label">{{ kpi().label }}</span>
+    @if (kpi().comparison) {
+      <span class="kpi-comparison">{{ kpi().comparison }}</span>
+    }
+  </div>
+  @if (kpi().status) {
+    <span class="kpi-status-dot" [class.dot-healthy]="kpi().status === 'healthy'" [class.dot-warning]="kpi().status === 'warning'" [class.dot-critical]="kpi().status === 'critical'"></span>
+  }
+</div>

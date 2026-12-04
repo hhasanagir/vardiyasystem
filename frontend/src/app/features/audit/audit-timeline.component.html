@@ -1,0 +1,166 @@
+<div class="page">
+  @if (errorMessage()) {
+    <div class="error-state" style="margin-bottom: 16px;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <p>{{ errorMessage() }}</p>
+      <button class="btn btn-ghost btn-sm" (click)="errorMessage.set(null)">Kapat</button>
+    </div>
+  }
+
+  <!-- Suspicious Activity Cards -->
+  @if (suspiciousActivities().length > 0) {
+    <section class="card" style="margin-bottom: 16px; border-color: rgba(239,68,68,0.2);">
+      <div class="card-header">
+        <h3>Şüpheli Aktiviteler</h3>
+        <span class="badge badge-error">{{ suspiciousActivities().length }}</span>
+      </div>
+      <div class="grid-auto" style="margin-top: 8px;">
+        @for (act of suspiciousActivities(); track act.id) {
+          <div class="suspicious-card" [class]="'risk-' + act.risk">
+            <div class="suspicious-top">
+              <span class="suspicious-icon" [class]="act.risk">{{ getRiskIcon(act.risk) }}</span>
+              <span class="badge" [class.badge-error]="act.risk === 'high'" [class.badge-warning]="act.risk === 'medium'" [class.badge-neutral]="act.risk === 'low'">
+                {{ act.risk === 'high' ? 'Yüksek' : act.risk === 'medium' ? 'Orta' : 'Düşük' }}
+              </span>
+            </div>
+            <span class="suspicious-title">{{ act.label }}</span>
+            <span class="suspicious-desc">{{ act.description }}</span>
+            <div class="suspicious-meta">
+              <span class="suspicious-user">{{ act.user }}</span>
+              <span class="suspicious-time">{{ act.time }}</span>
+              <span class="suspicious-count">{{ act.count }} kez</span>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- Filter Bar -->
+  <section class="filter-bar glass">
+    <div class="filter-group">
+      <label>Başlangıç</label>
+      <input class="input" type="date" [(ngModel)]="filters.startDate" (change)="applyFilters()" />
+    </div>
+    <div class="filter-group">
+      <label>Bitiş</label>
+      <input class="input" type="date" [(ngModel)]="filters.endDate" (change)="applyFilters()" />
+    </div>
+    <div class="filter-group">
+      <label>İşlem Türü</label>
+      <select class="select" [(ngModel)]="filters.action" (change)="applyFilters()">
+        <option value="">Tümü</option>
+        <option value="CREATE">Oluşturma</option>
+        <option value="UPDATE">Güncelleme</option>
+        <option value="DELETE">Silme</option>
+        <option value="SUBMIT_FOR_REVIEW">İncelemeye Sunma</option>
+        <option value="APPROVE">Onaylama</option>
+        <option value="REJECT">Reddetme</option>
+        <option value="PUBLISH">Yayınlama</option>
+        <option value="ARCHIVE">Arşivleme</option>
+        <option value="ROLLBACK">Geri Alma</option>
+        <option value="ASSIGN">Atama</option>
+        <option value="UNASSIGN">Atama Kaldırma</option>
+        <option value="LOGIN">Giriş</option>
+        <option value="LOGOUT">Çıkış</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Gösterim</label>
+      <select class="select" [(ngModel)]="filters.limit" (change)="applyFilters()">
+        <option [value]="50">50 kayıt</option>
+        <option [value]="100">100 kayıt</option>
+        <option [value]="200">200 kayıt</option>
+        <option [value]="500">500 kayıt</option>
+      </select>
+    </div>
+  </section>
+
+  <!-- Summary -->
+  @if (summary()) {
+    <section class="grid-4" style="margin-bottom: 16px;">
+      <div class="card" style="text-align: center;">
+        <div class="summary-value">{{ summary()!.totalEntries }}</div>
+        <div class="summary-label">Toplam İşlem</div>
+      </div>
+      <div class="card" style="text-align: center;">
+        <div class="summary-value" style="color: var(--status-error);">{{ summary()!.flaggedCount }}</div>
+        <div class="summary-label">Bayraklanan</div>
+      </div>
+      <div class="card" style="text-align: center;">
+        <div class="summary-value" style="color: var(--accent-mr);">{{ Object.keys(summary()!.byUser).length }}</div>
+        <div class="summary-label">Aktif Kullanıcı</div>
+      </div>
+      <div class="card" style="text-align: center;">
+        <div class="summary-value" style="color: var(--accent-nukleer);">{{ Object.keys(summary()!.byEntity).length }}</div>
+        <div class="summary-label">Varlık Türü</div>
+      </div>
+    </section>
+  }
+
+  <!-- Timeline -->
+  <section class="card">
+    @if (isLoading()) {
+      <div class="loading-state"><div class="spinner"></div><span>Yükleniyor...</span></div>
+    } @else if (entries().length === 0) {
+      <div class="empty-state">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <h3>Henüz kayıt bulunamadı</h3>
+        <p>Seçilen kriterlere uygun denetim günlüğü bulunmamaktadır.</p>
+      </div>
+    } @else {
+      <div class="timeline-entries">
+        @for (entry of entries(); track entry.id) {
+          <div class="timeline-entry" [class.flagged]="entry.isFlagged">
+            <div class="timeline-dot" [class]="entry.action"></div>
+            <div class="timeline-content">
+              <div class="entry-header">
+                <span class="action-badge" [class]="'action-' + entry.action">{{ entry.actionLabel }}</span>
+                <span class="entry-time">{{ formatDate(entry.timestamp) }}</span>
+                @if (entry.isFlagged) {
+                  <span class="badge badge-error">Bayraklı</span>
+                }
+              </div>
+              <div class="entry-body">
+                <div class="entry-row">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                  <span>{{ entry.userName }}</span>
+                </div>
+                <div class="entry-row">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                  <span>{{ entry.entityTypeLabel }}</span>
+                  @if (entry.entityId) { <span class="text-muted">({{ entry.entityId }})</span> }
+                </div>
+                @if (entry.changes.length > 0) {
+                  <div class="entry-changes">
+                    @for (change of entry.changes.slice(0, 3); track $index) {
+                      <div class="change-row">
+                        <span class="change-field">{{ change.field }}</span>
+                        <span class="change-arrow">&rarr;</span>
+                        <span class="change-value">{{ change.newValue }}</span>
+                        <span class="change-type" [class]="change.changeType">{{ change.changeType }}</span>
+                      </div>
+                    }
+                    @if (entry.changes.length > 3) {
+                      <div class="change-more">+{{ entry.changes.length - 3 }} daha</div>
+                    }
+                  </div>
+                }
+                @if (entry.ipAddress) {
+                  <div class="entry-row" style="margin-top: 4px;">
+                    <span class="text-muted">IP: {{ entry.ipAddress }}</span>
+                  </div>
+                }
+              </div>
+              <div class="entry-actions">
+                <button class="btn btn-ghost btn-sm" (click)="toggleFlag(entry)" [title]="entry.isFlagged ? 'Bayrağı Kaldır' : 'Bayrakla'">
+                  <svg width="14" height="14" viewBox="0 0 24 24" [attr.fill]="entry.isFlagged ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </section>
+</div>
