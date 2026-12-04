@@ -29,6 +29,11 @@
             Doğrula
           </button>
         }
+        @if (canSubmit) {
+          <button class="toolbar-btn btn-review" (click)="submitReview.emit()" [disabled]="executing || loading">
+            İncelemeye Gönder
+          </button>
+        }
       }
       @case ('rejected') {
         @if (canGenerate) {
