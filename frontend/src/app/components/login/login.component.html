@@ -1,0 +1,131 @@
+<p-toast></p-toast>
+<div class="login-page">
+  <div class="login-background">
+    <div class="bg-gradient"></div>
+    <div class="bg-pattern"></div>
+  </div>
+
+  <div class="login-card">
+    <div class="brand">
+      <div class="logo">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+          <rect width="40" height="40" rx="10" fill="url(#logoGrad)"/>
+          <path d="M12 20H28M20 12V28" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+          <defs>
+            <linearGradient id="logoGrad" x1="0" y1="0" x2="40" y2="40">
+              <stop stop-color="#6366f1"/>
+              <stop offset="1" stop-color="#8b5cf6"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <h1 class="brand-name">Vardiya</h1>
+      <p class="brand-tagline">Hospital Shift Management</p>
+    </div>
+
+    <div class="card-content">
+      <h2 class="card-title">Hoş geldiniz</h2>
+      <p class="card-subtitle">Devam etmek için giriş yapın</p>
+
+      @if (biometricState().enabled && biometricState().available) {
+        <div class="biometric-section">
+          <button class="biometric-btn" (click)="loginWithBiometric()" [disabled]="biometricLoading">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M12 2C8.13 2 5 5.13 5 9v3c0 .55.45 1 1 1s1-.45 1-1V9c0-2.76 2.24-5 5-5s5 2.24 5 5v3c0 .55.45 1 1 1s1-.45 1-1V9c0-3.87-3.13-7-7-7z"/>
+              <path d="M12 12c-1.1 0-2 .9-2 2v3c0 1.1.9 2 2 2s2-.9 2-2v-3c0-1.1-.9-2-2-2z"/>
+              <path d="M17 13c.55 0 1 .45 1 1v.5c0 2.21-1.79 4-4 4s-4-1.79-4-4V14c0-.55.45-1 1-1s1 .45 1 1v.5c0 1.1.9 2 2 2s2-.9 2-2V14c0-.55.45-1 1-1z"/>
+            </svg>
+            <span>{{ biometricLoading ? 'Doğrulanıyor...' : 'Parmak İzi / Yüz Tanıma ile Giriş' }}</span>
+          </button>
+        </div>
+        <div class="divider"><span>veya</span></div>
+      }
+
+      <form (ngSubmit)="login()" class="login-form">
+        <div class="form-group">
+          <label for="email">E-posta</label>
+          <div class="input-wrapper">
+            <span class="p-input-icon-left">
+              <i class="pi pi-envelope"></i>
+            </span>
+            <input 
+              pInputText 
+              id="email" 
+              [(ngModel)]="email" 
+              name="email"
+              placeholder="E-posta adresiniz"
+              class="form-input"
+              [disabled]="loading"
+              autocomplete="email"
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="password">Şifre</label>
+          <div class="input-wrapper">
+            <span class="p-input-icon-left">
+              <i class="pi pi-lock"></i>
+            </span>
+            <input 
+              pInputText 
+              id="password" 
+              type="password" 
+              [(ngModel)]="password" 
+              name="password"
+              placeholder="Şifreniz"
+              class="form-input"
+              [disabled]="loading"
+              autocomplete="current-password"
+            />
+          </div>
+        </div>
+
+        <div class="form-options">
+          <div class="remember-me">
+            <p-checkbox 
+              [(ngModel)]="rememberMe" 
+              [ngModelOptions]="{standalone: true}"
+              [binary]="true" 
+              inputId="remember">
+            </p-checkbox>
+            <label for="remember">Beni hatırla</label>
+          </div>
+          <a href="#" class="forgot-link">Şifremi unuttum?</a>
+        </div>
+
+        <button 
+          pButton 
+          type="submit"
+          label="Giriş Yap" 
+          class="login-btn"
+          [loading]="loading"
+          [disabled]="loading || !isFormValid"
+        ></button>
+      </form>
+
+      @if (biometricState().available && !biometricState().enabled) {
+        <div class="enable-biometric-hint">
+          <span>Biometrik giriş için önce e-posta ve şifrenizle giriş yapın.</span>
+        </div>
+      }
+
+      <div class="divider">
+        <span>veya</span>
+      </div>
+
+      <button 
+        pButton 
+        label="Hesap Oluştur" 
+        class="register-btn"
+        [outlined]="true"
+        (click)="register()"
+        [disabled]="loading"
+      ></button>
+    </div>
+
+    <div class="card-footer">
+      <p>© 2026 Vardiya Sistemi</p>
+    </div>
+  </div>
+</div>

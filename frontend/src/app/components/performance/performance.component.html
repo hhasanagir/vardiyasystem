@@ -1,0 +1,112 @@
+<div class="performance-page">
+  <header class="page-header">
+    <div class="header-left">
+      <h1>Performans Analizi</h1>
+      <p class="subtitle">Analiz servisinden alınan gerçek vardiya metrikleri</p>
+    </div>
+    <div class="header-right">
+      <span class="period-label">{{ periodLabel() }}</span>
+    </div>
+  </header>
+
+  @if (loadError()) {
+    <div class="note note-error">Metrikler yüklenemedi: {{ loadError() }}</div>
+  }
+  @if (loading()) {
+    <div class="note">Metrikler yükleniyor...</div>
+  }
+
+  <div class="overall-score">
+    <div class="score-ring">
+      <svg viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="54" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="8"/>
+        <circle cx="60" cy="60" r="54" fill="none" stroke="#6366f1" stroke-width="8"
+          stroke-dasharray="339.3" [attr.stroke-dashoffset]="339.3 - (339.3 * avgCoverage() / 100)"
+          stroke-linecap="round" transform="rotate(-90 60 60)"/>
+      </svg>
+      <div class="score-value">{{ avgCoverage() }}</div>
+    </div>
+    <div class="score-details">
+      <h2>Ortalama Kapsama</h2>
+      <div class="score-breakdown">
+        <div class="breakdown-item">
+          <span class="label">Personel</span>
+          <span class="value">{{ overview()?.totalPersonnel ?? 0 }}</span>
+        </div>
+        <div class="breakdown-item">
+          <span class="label">Toplam Vardiya</span>
+          <span class="value">{{ overview()?.totalShifts ?? 0 }}</span>
+        </div>
+        <div class="breakdown-item">
+          <span class="label">Eksik Vardiya</span>
+          <span class="value">{{ overview()?.missingShifts ?? 0 }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="metrics-grid">
+    @for (metric of metrics(); track metric.unit) {
+      <div class="metric-card" [style.--metric-color]="getUnitColor(metric.unit)">
+        <div class="metric-header">
+          <span class="unit-name">{{ metric.name }}</span>
+          <span class="total-score">{{ metric.coverage }}%</span>
+        </div>
+        <div class="metric-bars">
+          <div class="bar-item">
+            <div class="bar-label">
+              <span>Kapsama</span>
+              <span>{{ metric.coverage }}%</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" [style.width.%]="metric.coverage"></div>
+            </div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-label">
+              <span>Atanan / Toplam</span>
+              <span>{{ metric.assigned }} / {{ metric.total }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+
+  <div class="trend-section">
+    <h3>Gece Vardiyası Dağılımı</h3>
+    <div class="trend-chart">
+      <div class="chart-labels">
+        @for (m of metrics(); track m.unit) {
+          <span>{{ m.name }}</span>
+        }
+      </div>
+      <div class="chart-bars">
+        @for (m of metrics(); track m.unit) {
+          <div class="day-bars">
+            <div class="bar-column" [style.height.%]="barHeight(m.night)">
+              <div class="night-bar"></div>
+            </div>
+            <div class="bar-column" [style.height.%]="barHeight(m.day)">
+              <div class="day-bar"></div>
+            </div>
+            <div class="bar-column" [style.height.%]="barHeight(m.evening)">
+              <div class="evening-bar"></div>
+            </div>
+          </div>
+        }
+      </div>
+      <div class="chart-legend">
+        <div class="legend-item"><span class="dot night"></span>Gece ({{ overview()?.nightShiftRatio ?? 0 }}%)</div>
+        <div class="legend-item"><span class="dot day"></span>Gündüz</div>
+        <div class="legend-item"><span class="dot evening"></span>Akşam</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="summary-line">
+    <span>Gece vardiyası oranı: <b>{{ overview()?.nightShiftRatio ?? 0 }}%</b></span>
+    <span>Fazla mesai: <b>{{ overview()?.monthlyOvertime ?? 0 }}</b></span>
+    <span>En yoğun birim: <b>{{ overview()?.busiestUnit || '-' }}</b></span>
+  </div>
+</div>
