@@ -19,59 +19,85 @@
   <div class="toolbar-right">
     @switch (status) {
       @case ('draft') {
-        <button class="toolbar-btn btn-generate" (click)="generate.emit()" [disabled]="executing || generating">
-          {{ generating ? 'Üretiliyor...' : 'Vardiya Üret' }}
-        </button>
-        <button class="toolbar-btn btn-validate" (click)="validate.emit()" [disabled]="loading">
-          Doğrula
-        </button>
+        @if (canGenerate) {
+          <button class="toolbar-btn btn-generate" (click)="generate.emit()" [disabled]="executing || generating">
+            {{ generating ? 'Üretiliyor...' : 'Vardiya Üret' }}
+          </button>
+        }
+        @if (canValidate) {
+          <button class="toolbar-btn btn-validate" (click)="validate.emit()" [disabled]="loading">
+            Doğrula
+          </button>
+        }
       }
       @case ('rejected') {
-        <button class="toolbar-btn btn-generate" (click)="generate.emit()" [disabled]="executing || generating">
-          Yeniden Üret
-        </button>
-        <button class="toolbar-btn btn-validate" (click)="validate.emit()" [disabled]="loading">
-          Doğrula
-        </button>
-        <button class="toolbar-btn btn-review" (click)="submitReview.emit()" [disabled]="executing || loading">
-          İncelemeye Gönder
-        </button>
+        @if (canGenerate) {
+          <button class="toolbar-btn btn-generate" (click)="generate.emit()" [disabled]="executing || generating">
+            Yeniden Üret
+          </button>
+        }
+        @if (canValidate) {
+          <button class="toolbar-btn btn-validate" (click)="validate.emit()" [disabled]="loading">
+            Doğrula
+          </button>
+        }
+        @if (canSubmit) {
+          <button class="toolbar-btn btn-review" (click)="submitReview.emit()" [disabled]="executing || loading">
+            İncelemeye Gönder
+          </button>
+        }
       }
       @case ('generated') {
-        <button class="toolbar-btn btn-validate" (click)="validate.emit()" [disabled]="loading">
-          Doğrula
-        </button>
-        <button class="toolbar-btn btn-review" (click)="submitReview.emit()" [disabled]="executing || loading">
-          İncelemeye Gönder
-        </button>
+        @if (canValidate) {
+          <button class="toolbar-btn btn-validate" (click)="validate.emit()" [disabled]="loading">
+            Doğrula
+          </button>
+        }
+        @if (canSubmit) {
+          <button class="toolbar-btn btn-review" (click)="submitReview.emit()" [disabled]="executing || loading">
+            İncelemeye Gönder
+          </button>
+        }
       }
       @case ('validated') {
-        <button class="toolbar-btn btn-review" (click)="submitReview.emit()" [disabled]="executing || loading">
-          İncelemeye Gönder
-        </button>
+        @if (canSubmit) {
+          <button class="toolbar-btn btn-review" (click)="submitReview.emit()" [disabled]="executing || loading">
+            İncelemeye Gönder
+          </button>
+        }
       }
       @case ('under_review') {
-        <button class="toolbar-btn btn-approve" (click)="approve.emit()" [disabled]="executing">
-          Onayla
-        </button>
-        <button class="toolbar-btn btn-reject" (click)="reject.emit()" [disabled]="executing">
-          Reddet
-        </button>
+        @if (canApprove) {
+          <button class="toolbar-btn btn-approve" (click)="approve.emit()" [disabled]="executing">
+            Onayla
+          </button>
+        }
+        @if (canReject) {
+          <button class="toolbar-btn btn-reject" (click)="reject.emit()" [disabled]="executing">
+            Reddet
+          </button>
+        }
       }
       @case ('approved') {
-        <button class="toolbar-btn btn-publish" (click)="publish.emit()" [disabled]="executing">
-          Yayınla
-        </button>
+        @if (canPublish) {
+          <button class="toolbar-btn btn-publish" (click)="publish.emit()" [disabled]="executing">
+            Yayınla
+          </button>
+        }
       }
       @case ('published') {
-        <button class="toolbar-btn btn-archive" (click)="archive.emit()" [disabled]="executing">
-          Arşivle
-        </button>
+        @if (canArchive) {
+          <button class="toolbar-btn btn-archive" (click)="archive.emit()" [disabled]="executing">
+            Arşivle
+          </button>
+        }
       }
       @case ('archived') {
-        <button class="toolbar-btn btn-revert" (click)="revertToDraft.emit()" [disabled]="executing">
-          Taslağa Dön
-        </button>
+        @if (canRevert) {
+          <button class="toolbar-btn btn-revert" (click)="revertToDraft.emit()" [disabled]="executing">
+            Taslağa Dön
+          </button>
+        }
       }
     }
     <button class="toolbar-btn btn-refresh" (click)="refresh.emit()" [disabled]="loading">
