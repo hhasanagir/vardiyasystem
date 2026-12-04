@@ -1,10 +1,10 @@
 @if (open()) {
-  <div class="dialog-overlay" (click)="close.emit()">
+  <div class="dialog-overlay" (click)="onClose()">
     <div class="dialog" (click)="$event.stopPropagation()">
       @if (resultMode()) {
         <div class="dialog-header">
           <h3>Üretim Tamamlandı</h3>
-          <button class="close-btn" (click)="close.emit()">&times;</button>
+          <button class="close-btn" (click)="onClose()">&times;</button>
         </div>
         <div class="dialog-body result-body">
           <div class="result-stats">
@@ -31,12 +31,12 @@
         </div>
         <div class="dialog-footer">
           <button class="btn-secondary" (click)="onRegenerate()">Yeniden Üret</button>
-          <button class="btn-primary" (click)="close.emit()">Tamam</button>
+          <button class="btn-primary" (click)="onClose()">Tamam</button>
         </div>
       } @else {
         <div class="dialog-header">
           <h3>Vardiya Planı Üret</h3>
-          <button class="close-btn" (click)="close.emit()">&times;</button>
+          <button class="close-btn" (click)="onClose()">&times;</button>
         </div>
         <div class="dialog-body">
           <div class="form-group">
@@ -68,7 +68,7 @@
           }
         </div>
         <div class="dialog-footer">
-          <button class="btn-secondary" (click)="close.emit()">İptal</button>
+          <button class="btn-secondary" (click)="onClose()">İptal</button>
           <button class="btn-primary" (click)="onGenerate()" [disabled]="generating()">
             {{ generating() ? 'Üretiliyor...' : 'Üret' }}
           </button>

@@ -123,4 +123,13 @@ export class GenerateDialogComponent {
     this.generating.set(false);
     this.error.set(null);
   }
+
+  onClose(): void {
+    this.open.set(false);
+    this.generating.set(false);
+    this.store.setGenerating(false);
+    this.resultMode.set(false);
+    this.error.set(null);
+    this.close.emit();
+  }
 }
