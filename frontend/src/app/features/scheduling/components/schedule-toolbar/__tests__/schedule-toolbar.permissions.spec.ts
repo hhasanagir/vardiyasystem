@@ -68,6 +68,18 @@ describe('ScheduleToolbarComponent — permission gating', () => {
     expect(button(fixture, '.btn-validate')).not.toBeNull();
   });
 
+  it('offers submit-for-review from draft when the actor may submit', async () => {
+    const fixture = await build('draft', { canSubmit: true });
+
+    expect(button(fixture, '.btn-review')).not.toBeNull();
+  });
+
+  it('hides submit-for-review from draft without schedule.submit', async () => {
+    const fixture = await build('draft', { canSubmit: false });
+
+    expect(button(fixture, '.btn-review')).toBeNull();
+  });
+
   it('gates review actions independently', async () => {
     const fixture = await build('under_review', { canApprove: true, canReject: false });
 
