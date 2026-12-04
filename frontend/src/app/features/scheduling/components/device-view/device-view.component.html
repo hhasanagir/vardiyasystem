@@ -1,0 +1,27 @@
+<div class="device-view">
+  @for (d of deviceSummaries(); track d.deviceId) {
+    <div class="device-card">
+      <div class="card-header">
+        <span class="card-name">{{ d.deviceCode }}</span>
+        <span class="card-meta">{{ d.totalAssignments }} atama, {{ d.personnel.size }} personel</span>
+      </div>
+      <div class="shift-bar">
+        @for (entry of getShiftEntries(d); track entry[0]) {
+          <div
+            class="shift-segment"
+            [style.flex]="entry[1]"
+            [style.background]="getColor(entry[0])"
+          ></div>
+        }
+      </div>
+      <div class="shift-legend">
+        @for (entry of getShiftEntries(d); track entry[0]) {
+          <span class="legend-item">
+            <span class="legend-dot" [style.background]="getColor(entry[0])"></span>
+            {{ getLabel(entry[0]) }}: {{ entry[1] }}
+          </span>
+        }
+      </div>
+    </div>
+  }
+</div>

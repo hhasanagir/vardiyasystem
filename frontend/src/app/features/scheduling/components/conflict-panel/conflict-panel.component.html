@@ -1,0 +1,42 @@
+<div class="panel">
+  <div class="panel-header">
+    <h4>Çakışmalar</h4>
+    <div class="summary">
+      @if (criticalCount > 0) {
+        <span class="severity-chip critical">{{ criticalCount }} Kritik</span>
+      }
+      @if (errorCount > 0) {
+        <span class="severity-chip error">{{ errorCount }} Hata</span>
+      }
+      @if (warningCount > 0) {
+        <span class="severity-chip warning">{{ warningCount }} Uyarı</span>
+      }
+      @if (conflicts.length === 0) {
+        <span class="no-conflicts">Çakışma bulunmuyor</span>
+      }
+    </div>
+  </div>
+  <div class="panel-body">
+    @for (conflict of conflicts; track conflict.id) {
+      <div class="conflict-item" [style.border-left-color]="getSeverityColor(conflict.severity)">
+        <div class="conflict-header">
+          <span class="conflict-code">{{ getCodeLabel(conflict.code) }}</span>
+          <span class="severity-dot" [style.background]="getSeverityColor(conflict.severity)"></span>
+        </div>
+        <div class="conflict-message">{{ conflict.message }}</div>
+        <div class="conflict-context">
+          @if (conflict.context.personnelName) {
+            <span>Personel: {{ conflict.context.personnelName }}</span>
+          }
+          <span>Tarih: {{ conflict.context.date }}</span>
+          @if (conflict.context.startTime) {
+            <span>Saat: {{ conflict.context.startTime }}-{{ conflict.context.endTime }}</span>
+          }
+          @if (conflict.context.restHours !== undefined) {
+            <span>Dinlenme: {{ conflict.context.restHours }}h (min: {{ conflict.context.minRestHours }}h)</span>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</div>

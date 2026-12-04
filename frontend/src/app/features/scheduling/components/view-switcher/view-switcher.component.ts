@@ -6,42 +6,8 @@ export type ViewMode = 'grid' | 'personnel' | 'device' | 'coverage' | 'conflicts
   selector: 'app-view-switcher',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <div class="view-switcher" role="tablist" aria-label="Gorunum secenekleri">
-      @for (v of views; track v.id) {
-        <button
-          class="view-btn"
-          [class.active]="activeView() === v.id"
-          role="tab"
-          [attr.aria-selected]="activeView() === v.id"
-          [attr.aria-label]="v.label"
-          (click)="onSelect(v.id)"
-        >
-          <span class="view-icon" aria-hidden="true">{{ v.icon }}</span>
-          <span class="view-label">{{ v.label }}</span>
-        </button>
-      }
-    </div>
-  `,
-  styles: [`
-    .view-switcher {
-      display: flex; gap: 2px; padding: 4px;
-      background: var(--surface-hover, #f1f5f9); border-radius: 8px;
-    }
-    .view-btn {
-      display: flex; align-items: center; gap: 4px;
-      padding: 6px 12px; border: none; border-radius: 6px;
-      background: transparent; font-size: 12px; font-weight: 500;
-      color: var(--color-text-secondary, #64748b); cursor: pointer;
-      transition: all 0.15s; white-space: nowrap;
-    }
-    .view-btn:hover { background: var(--surface-card, #fff); color: var(--color-text, #1e293b); }
-    .view-btn.active {
-      background: var(--surface-card, #fff); color: var(--color-primary, #6366f1);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.08); font-weight: 600;
-    }
-    .view-icon { font-size: 14px; }
-  `],
+  templateUrl: './view-switcher.component.html',
+  styleUrl: './view-switcher.component.scss',
 })
 export class ViewSwitcherComponent {
   readonly activeView = signal<ViewMode>('grid');

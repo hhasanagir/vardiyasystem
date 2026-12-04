@@ -1,0 +1,67 @@
+<div class="panel">
+  <div class="panel-header">
+    <h4>Onay Durumu</h4>
+  </div>
+  <div class="panel-body">
+    @if (approval) {
+      <div class="approval-timeline">
+        @if (approval.submittedBy) {
+          <div class="timeline-item">
+            <div class="timeline-dot submitted"></div>
+            <div class="timeline-content">
+              <div class="timeline-title">İncelemeye Gönderildi</div>
+              <div class="timeline-meta">{{ approval.submittedBy }} - {{ formatDate(approval.submittedAt) }}</div>
+              @if (approval.submittedComment) {
+                <div class="timeline-comment">{{ approval.submittedComment }}</div>
+              }
+            </div>
+          </div>
+        }
+        @if (approval.approvedBy) {
+          <div class="timeline-item">
+            <div class="timeline-dot approved"></div>
+            <div class="timeline-content">
+              <div class="timeline-title">Onaylandı</div>
+              <div class="timeline-meta">{{ approval.approvedBy }} - {{ formatDate(approval.approvedAt) }}</div>
+              @if (approval.approvalComment) {
+                <div class="timeline-comment">{{ approval.approvalComment }}</div>
+              }
+            </div>
+          </div>
+        }
+        @if (approval.rejectedBy) {
+          <div class="timeline-item">
+            <div class="timeline-dot rejected"></div>
+            <div class="timeline-content">
+              <div class="timeline-title">Reddedildi</div>
+              <div class="timeline-meta">{{ approval.rejectedBy }} - {{ formatDate(approval.rejectedAt) }}</div>
+              @if (approval.rejectionReason) {
+                <div class="timeline-comment rejection">{{ approval.rejectionReason }}</div>
+              }
+            </div>
+          </div>
+        }
+        @if (approval.publishedBy) {
+          <div class="timeline-item">
+            <div class="timeline-dot published"></div>
+            <div class="timeline-content">
+              <div class="timeline-title">Yayınlandı</div>
+              <div class="timeline-meta">{{ approval.publishedBy }} - {{ formatDate(approval.publishedAt) }}</div>
+            </div>
+          </div>
+        }
+        @if (approval.archivedBy) {
+          <div class="timeline-item">
+            <div class="timeline-dot archived"></div>
+            <div class="timeline-content">
+              <div class="timeline-title">Arşivlendi</div>
+              <div class="timeline-meta">{{ approval.archivedBy }} - {{ formatDate(approval.archivedAt) }}</div>
+            </div>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="panel-empty">Henüz onay işlemi başlamadı.</div>
+    }
+  </div>
+</div>

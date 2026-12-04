@@ -1,0 +1,81 @@
+<div
+  class="grid-container"
+  role="grid"
+  [attr.aria-label]="'Vardiya planı tablosu, ' + gridRows().length + ' personel, ' + days().length + ' gün'"
+  tabindex="0"
+  (keydown)="onKeyDown($event)"
+>
+  <table class="schedule-grid" role="grid">
+    <thead>
+      <tr class="header-row" role="row">
+        <th class="sticky-col name-col" role="columnheader" scope="col" aria-label="Personel adı">
+          Personel
+        </th>
+        @for (day of days(); track day.date) {
+          <th
+            class="day-col"
+            [class.weekend]="day.isWeekend"
+            [class.today]="day.isToday"
+            role="columnheader"
+            scope="col"
+            [attr.aria-label]="day.label + ' ' + day.dayOfMonth"
+          >
+            <div class="day-number">{{ day.dayOfMonth }}</div>
+            <div class="day-label">{{ day.label }}</div>
+          </th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of gridRows(); track row.personnelId; let rowIdx = $index) {
+        <tr class="personnel-row" role="row" [attr.aria-label]="row.personnelName + ' vardiyası'">
+          <td class="sticky-col name-cell" role="gridcell" [attr.aria-label]="row.personnelName">
+            <div class="personnel-name">{{ row.personnelName }}</div>
+            @if (row.groupName) {
+              <div class="personnel-group">{{ row.groupName }}</div>
+            }
+          </td>
+          @for (day of days(); track day.date; let colIdx = $index) {
+            <td
+              class="day-cell"
+              [class.weekend]="day.isWeekend"
+              [class.today]="day.isToday"
+              [class.focused]="focusedRow() === rowIdx && focusedCol() === colIdx"
+              role="gridcell"
+              [attr.aria-label]="getAriaLabel(row, day)"
+              [attr.aria-selected]="getAssignment(row, day.date)?.id === selectedAssignmentId"
+              (click)="onCellClick(day.date)"
+            >
+              @if (getAssignment(row, day.date); as assignment) {
+                <div
+                  class="assignment-chip"
+                  [class.selected]="assignment.id === selectedAssignmentId"
+                  [class.conflict]="hasConflict(assignment)"
+                  [style.background]="getShiftColor(assignment.shiftType)"
+                  [attr.aria-label]="getAssignmentAriaLabel(assignment)"
+                  role="button"
+                  [attr.tabindex]="focusedRow() === rowIdx && focusedCol() === colIdx ? 0 : -1"
+                  (click)="onAssignmentClick($event, assignment.id)"
+                >
+                  <div class="chip-shift">{{ getShiftLabel(assignment.shiftType) }}</div>
+                  @if (assignment.deviceCode) {
+                    <div class="chip-device">{{ assignment.deviceCode }}</div>
+                  }
+                  @if (assignment.startTime && assignment.endTime) {
+                    <div class="chip-time">{{ assignment.startTime }}-{{ assignment.endTime }}</div>
+                  }
+                </div>
+              }
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  @if (gridRows().length === 0) {
+    <div class="empty-grid" role="status">
+      <span>Bu dönem için personel atanmamış.</span>
+    </div>
+  }
+</div>

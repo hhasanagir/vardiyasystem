@@ -1,0 +1,60 @@
+<div class="panel">
+  <div class="panel-header">
+    <h4>Adalet Analizi</h4>
+  </div>
+  @if (fairness) {
+    <div class="panel-body">
+      <div class="scores">
+        <div class="score-row">
+          <span class="score-label">Genel</span>
+          <div class="score-bar"><div class="fill" [style.width.%]="fairness.overallScore" [style.background]="getBarColor(fairness.overallScore)"></div></div>
+          <span class="score-value">{{ fairness.overallScore | number:'1.0-1' }}</span>
+        </div>
+        <div class="score-row">
+          <span class="score-label">Gece</span>
+          <div class="score-bar"><div class="fill" [style.width.%]="fairness.nightScore" [style.background]="getBarColor(fairness.nightScore)"></div></div>
+          <span class="score-value">{{ fairness.nightScore | number:'1.0-1' }}</span>
+        </div>
+        <div class="score-row">
+          <span class="score-label">Hafta Sonu</span>
+          <div class="score-bar"><div class="fill" [style.width.%]="fairness.weekendScore" [style.background]="getBarColor(fairness.weekendScore)"></div></div>
+          <span class="score-value">{{ fairness.weekendScore | number:'1.0-1' }}</span>
+        </div>
+        <div class="score-row">
+          <span class="score-label">Tatil</span>
+          <div class="score-bar"><div class="fill" [style.width.%]="fairness.holidayScore" [style.background]="getBarColor(fairness.holidayScore)"></div></div>
+          <span class="score-value">{{ fairness.holidayScore | number:'1.0-1' }}</span>
+        </div>
+        <div class="score-row">
+          <span class="score-label">İş Yükü</span>
+          <div class="score-bar"><div class="fill" [style.width.%]="fairness.workloadScore" [style.background]="getBarColor(fairness.workloadScore)"></div></div>
+          <span class="score-value">{{ fairness.workloadScore | number:'1.0-1' }}</span>
+        </div>
+      </div>
+      @if (fairness.details.length > 0) {
+        <details class="details-section">
+          <summary>Personel Detayları ({{ fairness.details.length }})</summary>
+          <table class="detail-table">
+            <thead>
+              <tr><th>Personel</th><th>Gece</th><th>H.Sonu</th><th>Tatil</th><th>Saat</th><th>Puan</th></tr>
+            </thead>
+            <tbody>
+              @for (d of fairness.details; track d.personnelId) {
+                <tr>
+                  <td class="name">{{ d.personnelName }}</td>
+                  <td>{{ d.nightCount }}</td>
+                  <td>{{ d.weekendCount }}</td>
+                  <td>{{ d.holidayCount }}</td>
+                  <td>{{ d.totalHours | number:'1.0-0' }}</td>
+                  <td [style.color]="getBarColor(d.score)">{{ d.score | number:'1.0-1' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </details>
+      }
+    </div>
+  } @else {
+    <div class="panel-empty">Adalet analizi henüz hesaplanmadı.</div>
+  }
+</div>

@@ -1,0 +1,15 @@
+<div class="view-switcher" role="tablist" aria-label="Gorunum secenekleri">
+  @for (v of views; track v.id) {
+    <button
+      class="view-btn"
+      [class.active]="activeView() === v.id"
+      role="tab"
+      [attr.aria-selected]="activeView() === v.id"
+      [attr.aria-label]="v.label"
+      (click)="onSelect(v.id)"
+    >
+      <span class="view-icon" aria-hidden="true">{{ v.icon }}</span>
+      <span class="view-label">{{ v.label }}</span>
+    </button>
+  }
+</div>

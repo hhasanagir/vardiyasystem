@@ -1,0 +1,43 @@
+@if (showCompare()) {
+  <app-version-compare
+    [scheduleId]="store.scheduleId() ?? ''"
+    [currentVersion]="store.version()"
+    (close)="showCompare.set(false)"
+  />
+} @else {
+  <div class="panel">
+    <div class="panel-header">
+      <h4>Sürüm Geçmişi</h4>
+      @if (currentVersion > 1) {
+        <button class="compare-btn" (click)="showCompare.set(true)">Karşılaştır</button>
+      }
+    </div>
+    <div class="panel-body">
+      @if (currentVersion > 0) {
+        <div class="current-version">
+          <span class="label">Mevcut Sürüm</span>
+          <span class="value">v{{ currentVersion }}</span>
+        </div>
+        @if (historyError()) {
+          <div class="history-error">{{ historyError() }}</div>
+        }
+        <div class="version-timeline">
+          @for (v of versionItems(); track v.num) {
+            <div class="version-item" [class.active]="v.num === currentVersion" (click)="onSelectVersion(v.num)">
+              <div class="dot"></div>
+              <div class="version-info">
+                <span class="version-label">v{{ v.num }}</span>
+                <span class="version-meta">{{ v.status }} · {{ v.meta }}</span>
+              </div>
+              @if (selectedVersion() === v.num && v.num !== currentVersion) {
+                <button class="rollback-btn" (click)="onRollback(v.num, $event)">Geri Al</button>
+              }
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="panel-empty">Sürüm bilgisi mevcut değil.</div>
+      }
+    </div>
+  </div>
+}

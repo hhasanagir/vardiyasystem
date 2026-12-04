@@ -1,0 +1,46 @@
+<div class="panel">
+  <div class="panel-header">
+    <h4>Doğrulama Sonucu</h4>
+    @if (validation) {
+      <div class="validity" [class.valid]="validation.valid" [class.invalid]="!validation.valid">
+        {{ validation.valid ? '✓ GEÇERLİ' : '✗ GEÇERSİZ' }}
+      </div>
+    }
+  </div>
+  @if (validation) {
+    <div class="panel-body">
+      <div class="metric-grid">
+        <div class="metric">
+          <div class="metric-label">Sert İhlal</div>
+          <div class="metric-value" [class.error]="validation.hardViolations.total > 0">
+            {{ validation.hardViolations.total }}
+          </div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Uyarı</div>
+          <div class="metric-value" [class.warning]="validation.softViolations.total > 0">
+            {{ validation.softViolations.total }}
+          </div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Dinlenme</div>
+          <div class="metric-value">{{ restPercent | number:'1.0-1' }}%</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Genel Puan</div>
+          <div class="metric-value score">{{ validation.score.overall | number:'1.0-1' }}</div>
+        </div>
+      </div>
+      @if (validation.warnings.length > 0) {
+        <div class="warnings">
+          <h5>Uyarılar</h5>
+          @for (w of validation.warnings; track w) {
+            <div class="warning-item">{{ w }}</div>
+          }
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="panel-empty">Doğrulama henüz çalıştırılmadı.</div>
+  }
+</div>
