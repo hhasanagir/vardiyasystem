@@ -1,0 +1,146 @@
+<div class="modal-overlay" (click)="close()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Otomatik Vardiya Oluştur</h3>
+      <button class="modal-close" (click)="close()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      @if (state() === 'form') {
+        <div class="form-section">
+          <div class="form-group">
+            <label>Dönem</label>
+            <div class="period-display">{{ monthLabel() }} {{ year() }}</div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Adalet Modu</label>
+              <select class="form-select" [(ngModel)]="fairnessMode">
+                <option value="balanced">Dengeli</option>
+                <option value="seniority">Kıdem Öncelikli</option>
+                <option value="skill">Yetenek Öncelikli</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Maks. Fazla Mesai (saat/ay)</label>
+              <input type="number" class="form-input" [(ngModel)]="maxOvertime" min="0" max="100" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Min. Dinlenme (saat)</label>
+              <input type="number" class="form-input" [(ngModel)]="minRestHours" min="8" max="24" />
+            </div>
+            <div class="form-group">
+              <label>Maks. Ardışık Gün</label>
+              <input type="number" class="form-input" [(ngModel)]="maxConsecutiveDays" min="1" max="14" />
+            </div>
+            <div class="form-group">
+              <label>Maks. Ardışık Gece</label>
+              <input type="number" class="form-input" [(ngModel)]="maxConsecutiveNights" min="1" max="7" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label class="checkbox-label">
+              <input type="checkbox" [(ngModel)]="includeWeekends" />
+              <span>Hafta Sonlarını Dahil Et</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" [(ngModel)]="includeNightShifts" />
+              <span>Gece Vardiyalarını Dahil Et</span>
+            </label>
+          </div>
+        </div>
+      }
+
+      @if (state() === 'generating') {
+        <div class="generating-state">
+          <div class="spinner"></div>
+          <span>Vardiyalar oluşturuluyor...</span>
+        </div>
+      }
+
+      @if (state() === 'preview') {
+        <div class="preview-section">
+          <div class="summary-bar">
+            <div class="summary-item"><strong>{{ previewData()?.summary?.total || 0 }}</strong> vardiya</div>
+            <div class="summary-item"><strong>{{ previewData()?.summary?.personnelCount || 0 }}</strong> personel</div>
+            <div class="summary-item"><strong>{{ previewData()?.summary?.deviceCount || 0 }}</strong> cihaz</div>
+            <div class="summary-item"><strong>{{ previewData()?.summary?.avgPerPerson || '0' }}</strong> ort./kişi</div>
+          </div>
+
+          @if ((previewData()?.warnings?.length || 0) > 0) {
+            <div class="warnings-box">
+              <strong>{{ previewData()?.warnings?.length || 0 }} uyarı:</strong>
+              @for (w of previewData()?.warnings?.slice(0, 5); track w) {
+                <div class="warning-item">{{ w }}</div>
+              }
+            </div>
+          }
+
+          <div class="preview-table-wrapper scroll-container scroll-sticky-head">
+            <table class="preview-table">
+              <thead>
+                <tr>
+                  <th>Tarih</th>
+                  <th>Cihaz</th>
+                  <th>Vardiya</th>
+                  <th>Personel Tipi</th>
+                  <th>Personel</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (a of previewAssignments(); track trackId($index, a)) {
+                  <tr>
+                    <td>{{ formatDate(a.date) }}</td>
+                    <td><span class="device-code">{{ a.deviceCode || a.deviceId }}</span> {{ a.deviceName }}</td>
+                    <td><span class="shift-tag" [class]="'shift-' + a.shiftType">{{ getShiftLabel(a.shiftType) }}</span></td>
+                    <td>{{ getPersonnelTypeLabel(a.personnelType) }}</td>
+                    <td>{{ a.personnelName || a.personnelId }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="5" class="empty-cell">Atama bulunamadı</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+
+      @if (error()) {
+        <div class="error-banner"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span>{{ error() }}</span></div>
+      }
+
+      @if (state() === 'applied') {
+        <div class="success-banner">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span>{{ applyResult()?.message || 'Vardiyalar başarıyla uygulandı' }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-ghost" (click)="close()">
+        @if (state() === 'preview' || state() === 'applied') { Kapat } @else { İptal }
+      </button>
+
+      @if (state() === 'form') {
+        <button class="btn btn-primary" (click)="generate()" [disabled]="generating()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>Önizle
+        </button>
+      }
+
+      @if (state() === 'preview') {
+        <button class="btn btn-primary" (click)="apply()" [disabled]="applying()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+          {{ applying() ? 'Uygulanıyor...' : 'Vardiyaları Uygula' }}
+        </button>
+      }
+    </div>
+  </div>
+</div>

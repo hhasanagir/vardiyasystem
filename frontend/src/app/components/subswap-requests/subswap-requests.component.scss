@@ -1,0 +1,14 @@
+.swap-requests-container { padding: 1rem; }
+.header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;
+  h1 { margin: 0; color: #1e293b; }
+}
+.loading { display: flex; justify-content: center; padding: 2rem; }
+.action-buttons { display: flex; gap: 0.5rem; }
+.form-group { margin-bottom: 1rem;
+  label { display: block; margin-bottom: 0.5rem; font-weight: 500; color: #374151; }
+}
+.w-full { width: 100%; }
+.text-center { text-align: center; }
+.text-muted { color: #94a3b8; }
+.table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -1px; }
+.table-responsive .p-datatable-table { min-width: max-content; }

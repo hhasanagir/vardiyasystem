@@ -1,0 +1,84 @@
+<div class="live-page">
+  <header class="page-header">
+    <div class="header-left">
+      <div class="live-indicator">
+        <span class="live-dot"></span>
+        CANLI
+      </div>
+      <h1>Vardiya Takibi</h1>
+    </div>
+    <div class="header-right">
+      <div class="time-display">
+        <span class="time">{{ currentTime() }}</span>
+        <span class="date">{{ currentDate() }}</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="units-overview">
+    @for (unit of units(); track unit.id) {
+      <div class="unit-card" [style.--unit-color]="unit.color">
+        <div class="unit-header">
+          <span class="unit-name">{{ unit.name }}</span>
+          <span class="unit-count">{{ unit.activeCount }}/{{ unit.totalCount }}</span>
+        </div>
+        <div class="unit-progress">
+          <div class="progress-bar">
+            <div class="progress-fill" [style.width.%]="unit.utilization"></div>
+          </div>
+          <span class="utilization">{{ unit.utilization }}%</span>
+        </div>
+        <div class="unit-status">
+          <span class="status-dot" [class.active]="unit.activeCount > 0"></span>
+          {{ unit.activeCount }} Aktif Personel
+        </div>
+      </div>
+    }
+  </div>
+
+  <div class="shifts-grid">
+    @for (shift of liveShifts(); track shift.id) {
+      <div class="shift-card" [class]="shift.status" [style.--shift-color]="getShiftColor(shift.shiftType)">
+        <div class="shift-header">
+          <div class="shift-info">
+            <span class="unit-badge" [class]="shift.unit">{{ getUnitLabel(shift.unit) }}</span>
+            <span class="shift-type">{{ shift.shiftType }}</span>
+          </div>
+          <span class="status-badge" [class]="shift.status">{{ getStatusLabel(shift.status) }}</span>
+        </div>
+
+        <div class="device-info">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="3" width="20" height="14" rx="2"/>
+            <line x1="8" y1="21" x2="16" y2="21"/>
+            <line x1="12" y1="17" x2="12" y2="21"/>
+          </svg>
+          {{ shift.device }}
+        </div>
+
+        <div class="personnel-info">
+          <div class="personnel-avatar">{{ shift.personnel.name.charAt(0) }}</div>
+          <div class="personnel-details">
+            <span class="personnel-name">{{ shift.personnel.name }}</span>
+            <div class="fatigue-bar">
+              <div class="fatigue-fill" [style.width.%]="shift.personnel.fatigue" [class.high]="shift.personnel.fatigue > 70"></div>
+            </div>
+            <span class="fatigue-label">Yorgunluk: {{ shift.personnel.fatigue }}%</span>
+          </div>
+        </div>
+
+        <div class="shift-timeline">
+          <div class="time-range">
+            <span>{{ shift.startTime }}</span>
+            <span class="duration">{{ getDuration(shift) }} saat</span>
+            <span>{{ shift.endTime }}</span>
+          </div>
+          <div class="timeline-bar">
+            <div class="timeline-progress" [style.width.%]="shift.progress"></div>
+            <div class="timeline-current" [style.left.%]="shift.progress"></div>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</div>

@@ -1,12 +1,27 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { resolveComponentResources } from '../../../../../node_modules/@angular/core/fesm2022/_debug_node-chunk.mjs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 import { of } from 'rxjs';
 import { DeviceIncidentReportComponent } from '../device-incident-report.component';
 import { DeviceIncidentsService } from '../../../services/device-incidents.service';
 import { DeviceApiService } from '../../../core/api/device-api.service';
 import { WebSocketService } from '../../../services/websocket.service';
 import { AuthService } from '../../../services/auth.service';
+
+function collectFiles(dir: string, map: Map<string, string>): void {
+  for (const entry of readdirSync(dir)) {
+    const p = resolve(dir, entry);
+    if (statSync(p).isDirectory()) {
+      collectFiles(p, map);
+    } else {
+      map.set(entry, p);
+    }
+  }
+}
 
 describe('DeviceIncidentReportComponent', () => {
   let component: DeviceIncidentReportComponent;
@@ -16,11 +31,27 @@ describe('DeviceIncidentReportComponent', () => {
     user: () => ({ id: 'user-1', name: 'Tekniker', unitId: 'unit-1', role: 'technician' }),
   };
 
-  beforeEach(async () => {
-    TestBed.resetTestingModule();
-    TestBed.overrideComponent(DeviceIncidentReportComponent, {
-      set: { template: '<div></div>', styleUrls: [], styles: [] },
+  beforeAll(async () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const srcDir = resolve(here, '..', '..', '..');
+    const byName = new Map<string, string>();
+    collectFiles(srcDir, byName);
+    try {
+      (DeviceIncidentReportComponent as unknown as { ɵcmp?: unknown }).ɵcmp;
+    } catch {
+      /* expected: resources not yet resolved on first def access */
+    }
+    await resolveComponentResources((url: string) => {
+      const filename = url.split('/').pop() ?? url;
+      const target = byName.get(filename);
+      if (!target) {
+        throw new Error(`DeviceIncidentReport spec: cannot locate resource file for '${url}' under ${srcDir}`);
+      }
+      return Promise.resolve(readFileSync(target, 'utf8'));
     });
+  });
+
+  beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [DeviceIncidentReportComponent, HttpClientTestingModule],
       providers: [

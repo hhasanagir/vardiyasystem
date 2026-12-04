@@ -1,0 +1,76 @@
+<p-toast></p-toast>
+<p-card header="Vardiya Tipleri">
+  <ng-template #header>
+    <div class="flex justify-content-end p-3">
+      @if (isAdmin()) {
+        <p-button label="Yeni Vardiya Ekle" icon="pi pi-plus" (onClick)="showDialog()"></p-button>
+      }
+    </div>
+  </ng-template>
+
+  <div class="table-responsive scroll-container">
+  <p-table [value]="shifts()" [paginator]="true" [rows]="10" styleClass="p-datatable-sm">
+    <ng-template #header>
+      <tr>
+        <th>Vardiya Adı</th>
+        <th>Tip</th>
+        <th>Başlangıç</th>
+        <th>Bitiş</th>
+        <th>Süre</th>
+        @if (isAdmin()) {
+          <th>İşlemler</th>
+        }
+      </tr>
+    </ng-template>
+    <ng-template #body let-shift>
+      <tr>
+        <td>{{ shift.name }}</td>
+        <td>
+          <span [class]="'shift-type-badge ' + shift.type">
+            {{ getShiftTypeName(shift.type) }}
+          </span>
+        </td>
+        <td>{{ shift.startTime }}</td>
+        <td>{{ shift.endTime }}</td>
+        <td>{{ shift.durationHours }}h</td>
+        @if (isAdmin()) {
+          <td>
+            <p-button icon="pi pi-pencil" [text]="true" (onClick)="editShift(shift)"></p-button>
+            <p-button icon="pi pi-trash" [text]="true" severity="danger" (onClick)="deleteShift(shift)"></p-button>
+          </td>
+        }
+      </tr>
+    </ng-template>
+    </p-table>
+    </div>
+</p-card>
+
+<p-dialog header="{{ editMode ? 'Vardiya Düzenle' : 'Yeni Vardiya' }}" 
+          [(visible)]="visible" 
+          [modal]="true" 
+          [style]="{width: 'min(90vw, 500px)'}">
+  <div class="flex flex-column gap-3">
+    <div class="flex flex-column gap-2">
+      <label>Vardiya Adı</label>
+      <input pInputText [(ngModel)]="formData.name" />
+    </div>
+    <div class="flex flex-column gap-2">
+      <label>Tip</label>
+      <p-select [options]="shiftTypes" [(ngModel)]="formData.type" optionLabel="label" optionValue="value"></p-select>
+    </div>
+    <div class="grid">
+      <div class="col-6 flex flex-column gap-2">
+        <label>Başlangıç Saati</label>
+        <input pInputText type="time" [(ngModel)]="formData.startTime" />
+      </div>
+      <div class="col-6 flex flex-column gap-2">
+        <label>Bitiş Saati</label>
+        <input pInputText type="time" [(ngModel)]="formData.endTime" />
+      </div>
+    </div>
+    <div class="flex gap-2 mt-3">
+      <p-button label="Kaydet" (onClick)="saveShift()"></p-button>
+      <p-button label="İptal" [outlined]="true" (onClick)="visible = false"></p-button>
+    </div>
+  </div>
+</p-dialog>
