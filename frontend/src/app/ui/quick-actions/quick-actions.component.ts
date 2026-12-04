@@ -15,38 +15,8 @@ interface QuickAction {
   selector: 'app-quick-actions',
   standalone: true,
   imports: [SafeHtmlPipe],
-  template: `
-    <div class="quick-actions">
-      <button class="qa-fab" (click)="open.set(!open())" [class.qa-fab-open]="open()" aria-label="Hızlı işlemler">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
-          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-        </svg>
-      </button>
-      @if (open()) {
-        <div class="qa-menu" role="menu" aria-label="Hızlı işlemler">
-          @for (action of filteredActions(); track action.id) {
-            <button class="qa-item" (click)="execute(action)" role="menuitem">
-              <span class="qa-icon" [innerHTML]="action.icon | safeHtml"></span>
-              <span class="qa-label">{{ action.label }}</span>
-            </button>
-          }
-        </div>
-      }
-    </div>
-  `,
-  styles: [`
-    .quick-actions { position: fixed; bottom: 2rem; right: 2rem; z-index: 800; display: flex; flex-direction: column; align-items: flex-end; gap: 0.75rem; }
-    .qa-fab { width: 3.5rem; height: 3.5rem; border-radius: 9999px; border: none; background: var(--primary, #3b82f6); color: white; cursor: pointer; box-shadow: var(--shadow-lg); display: flex; align-items: center; justify-content: center; transition: transform 0.2s, background 0.2s; }
-    .qa-fab:hover { transform: scale(1.05); }
-    .qa-fab-open { transform: rotate(45deg); background: var(--status-danger) !important; }
-    .qa-menu { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-end; }
-    .qa-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border: none; border-radius: var(--radius-lg); background: var(--bg-primary); box-shadow: var(--shadow-md); cursor: pointer; color: var(--text-primary); font-size: 0.875rem; white-space: nowrap; transition: background 0.15s, transform 0.15s; min-width: 12rem; }
-    .qa-item:hover { background: var(--bg-hover); transform: translateX(-4px); }
-    .qa-icon { width: 1.5rem; height: 1.5rem; color: var(--primary); flex-shrink: 0; }
-    .qa-icon svg { width: 1.25rem; height: 1.25rem; }
-    .qa-label { font-weight: 500; }
-    @media (max-width: 768px) { .quick-actions { bottom: 5rem; right: 1rem; } }
-  `],
+  templateUrl: './quick-actions.component.html',
+  styleUrl: './quick-actions.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QuickActionsComponent {

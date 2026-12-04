@@ -1,0 +1,24 @@
+<div class="skeleton" [class]="variant()" [style.width]="width()" [style.height]="height()" [style.border-radius]="radius()">
+  @if (variant() === 'card') {
+    <div class="skeleton-card">
+      <div class="skeleton-line w-3/4"></div>
+      <div class="skeleton-line w-1/2"></div>
+      <div class="skeleton-line w-full"></div>
+    </div>
+  }
+  @if (variant() === 'table-row') {
+    <div class="skeleton-table-row">
+      <div class="skeleton-avatar"></div>
+      <div class="skeleton-cell"></div>
+      <div class="skeleton-cell"></div>
+      <div class="skeleton-cell w-24"></div>
+    </div>
+  }
+  @if (variant() === 'kpi') {
+    <div class="skeleton-kpi">
+      <div class="skeleton-line w-16 h-3"></div>
+      <div class="skeleton-line w-24 h-8 mt-2"></div>
+      <div class="skeleton-line w-12 h-3 mt-1"></div>
+    </div>
+  }
+</div>

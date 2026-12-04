@@ -1,0 +1,19 @@
+@if (visible()) {
+  <div class="modal-overlay" (click)="closeOnOverlay() && close.emit()"></div>
+  <div class="modal-container" [class]="'modal-' + size()" role="dialog" [attr.aria-modal]="true" [attr.aria-label]="title()" appFocusTrap>
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 class="modal-title">{{ title() }}</h2>
+        <button class="modal-close" (click)="close.emit()" aria-label="Kapat">&times;</button>
+      </div>
+      <div class="modal-body">
+        <ng-content/>
+      </div>
+      @if (showFooter()) {
+        <div class="modal-footer">
+          <ng-content select="[modal-footer]"/>
+        </div>
+      }
+    </div>
+  </div>
+}
