@@ -1,0 +1,184 @@
+<div class="dialog-overlay" (click)="close()" (keydown.escape)="close()">
+  <div class="dialog-panel" (click)="$event.stopPropagation()" (keydown.enter)="handleEnter()" tabindex="0">
+    <div class="dialog-header">
+      <h3>{{ existingAssignmentId() ? 'Nöbeti Düzenle' : 'Personel Nöbeti Ataması' }}</h3>
+      <button class="close-btn" (click)="close()" title="Kapat (Esc)">✕</button>
+    </div>
+
+    <div class="dialog-body">
+      <div class="slot-info">
+        <div class="info-row"><span class="info-label">Birim</span><span class="info-value">{{ unitLabel() }}</span></div>
+        <div class="info-row"><span class="info-label">Grup</span><span class="info-value">{{ group().name }} <span class="info-sub">({{ group().code }})</span></span></div>
+        <div class="info-row"><span class="info-label">Vardiya Şablonu</span><span class="info-value">{{ template().name }} <span class="info-sub">{{ shiftTypeLabel(template().shiftType) }} · {{ template().startTime }} - {{ template().endTime }}</span></span></div>
+        <div class="info-row"><span class="info-label">Tarih</span><span class="info-value">{{ formattedDate() }}</span></div>
+      </div>
+
+      @if (!showOverrideConfirm()) {
+        @if (slotWarnings().length) {
+          <div class="slot-warnings">
+            @for (w of slotWarnings(); track w.message) {
+              <div class="slot-warning" [class.error]="w.severity === 'error'">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                {{ w.message }}
+              </div>
+            }
+          </div>
+        }
+
+        <div class="search-box">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" [ngModel]="search()" (ngModelChange)="search.set($event)" placeholder="Personel ara (isim)..." class="search-input" />
+        </div>
+
+        @if (loading()) {
+          <div class="loading-state"><div class="spinner"></div><span>Personeller yükleniyor...</span></div>
+        } @else if (error()) {
+          <div class="error-state">{{ error() }}</div>
+        } @else if (filteredPersonnel().length === 0) {
+          <div class="empty-state">Bu grup için uygun personel bulunamadı</div>
+        } @else {
+          <div class="personnel-list">
+            @for (p of filteredPersonnel(); track p.id) {
+              <div class="personnel-item"
+                [class.selected]="selectedId() === p.id"
+                [class.ineligible]="!nightEligible(p)"
+                (click)="selectedId.set(p.id)"
+                (dblclick)="save()">
+                <div class="personnel-avatar" [style.background]="getColor(p.name)">{{ p.name.charAt(0).toUpperCase() }}</div>
+                <div class="personnel-detail">
+                  <span class="personnel-name">{{ p.name }}</span>
+                  <span class="personnel-meta">{{ roleLabel(p.role) }}{{ p.groupId ? ' · Grup üyesi' : '' }}</span>
+                </div>
+                @if (selectedId() === p.id) {
+                  <svg class="check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                }
+              </div>
+            }
+          </div>
+          <div class="list-count">{{ selectedId() ? '1 seçildi' : filteredPersonnel().length + ' personel' }}</div>
+        }
+
+        <div class="reason-box">
+          <label class="reason-label" for="person-assign-reason">Gerekçe (opsiyonel)</label>
+          <input id="person-assign-reason" type="text" [ngModel]="reason()" (ngModelChange)="reason.set($event)" placeholder="Örn: Nöbet planı tamamlama" class="reason-input" />
+        </div>
+      }
+
+      @if (showOverrideConfirm() && backendViolations().length > 0) {
+        <div class="violations-panel">
+          <div class="violations-header">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span>Doğrulama Uyarıları</span>
+          </div>
+
+          <div class="violations-list">
+            @for (v of backendViolations(); track v.rule) {
+              <div class="violation-card" [class.blocking]="v.severity === 'BLOCKING'" [class.warning]="v.severity === 'WARNING'" [class.info]="v.severity === 'INFO'">
+                <div class="violation-severity">
+                  @if (v.severity === 'BLOCKING') {
+                    <span class="severity-badge blocking">ENGELLEYİCİ</span>
+                  } @else if (v.severity === 'WARNING') {
+                    <span class="severity-badge warning">UYARI</span>
+                  } @else {
+                    <span class="severity-badge info">BİLGİ</span>
+                  }
+                </div>
+                <div class="violation-message">{{ v.message }}</div>
+
+                @if ($any(v.details)?.currentShift && $any(v.details)?.newShift) {
+                  <div class="violation-comparison">
+                    <div class="comparison-col">
+                      <span class="comparison-label">Mevcut</span>
+                      <span class="comparison-value">{{ formatDateShort($any(v.details).currentShift.date) }} {{ shiftTypeLabel($any(v.details).currentShift.shiftType) }}</span>
+                      <span class="comparison-time">{{ $any(v.details).currentShift.startTime }} - {{ $any(v.details).currentShift.endTime }}</span>
+                    </div>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                    <div class="comparison-col">
+                      <span class="comparison-label">Yeni</span>
+                      <span class="comparison-value">{{ formatDateShort($any(v.details).newShift.date) }} {{ shiftTypeLabel($any(v.details).newShift.shiftType) }}</span>
+                      <span class="comparison-time">{{ $any(v.details).newShift.startTime }} - {{ $any(v.details).newShift.endTime }}</span>
+                    </div>
+                  </div>
+                }
+
+                @if (v.rule === 'REST_RULE_VIOLATION' && $any(v.details)?.restHours !== null && $any(v.details)?.restHours !== undefined) {
+                  <div class="violation-detail-line">
+                    Dinlenme: <strong>{{ $any(v.details).restHours }} saat</strong> (gerekli: {{ $any(v.details).minRestHours || 11 }} saat)
+                  </div>
+                }
+
+                @if (v.rule === 'TIME_OVERLAP' && $any(v.details)?.restHours !== null && $any(v.details)?.restHours !== undefined) {
+                  <div class="violation-detail-line">
+                    Çakışma süresi: <strong>{{ $any(v.details).restHours }} dakika</strong>
+                  </div>
+                }
+
+                @if ($any(v.details)?.personnelName) {
+                  <div class="violation-detail-line">
+                    İlişkili personel: <strong>{{ $any(v.details).personnelName }}</strong>
+                  </div>
+                }
+
+                @if ($any(v.details)?.dayOfWeek) {
+                  <div class="violation-detail-line">
+                    Gün: <strong>{{ $any(v.details).dayOfWeek }}</strong>
+                  </div>
+                }
+
+                @if (!v.isOverrideAllowed) {
+                  <div class="violation-note">Bu kural istisna ile aşılamaz</div>
+                }
+              </div>
+            }
+          </div>
+
+          @if (canOverride() && !hasBlockingViolation()) {
+            <div class="override-section">
+              <div class="override-info">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                <span>Uyarı kuralları yetkili istisna ile aşılabilir. Onaylamak için gerekçenizi yazın.</span>
+              </div>
+              <textarea
+                class="override-reason-input"
+                [ngModel]="overrideReason()"
+                (ngModelChange)="overrideReason.set($event)"
+                placeholder="İstisna gerekçesini yazın (zorunlu)..."
+                rows="3"
+              ></textarea>
+              <label class="override-checkbox-label">
+                <input type="checkbox" [ngModel]="overrideConfirmed()" (ngModelChange)="overrideConfirmed.set($event)" />
+                <span>İhlalleri okudum ve kabul ediyorum</span>
+              </label>
+            </div>
+          }
+
+          @if (hasBlockingViolation()) {
+            <div class="blocking-notice">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+              <span>Bu atama engleyici kurallar nedeniyle yapılamaz. Engelleyici kurallar istisna ile aşılamaz.</span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="dialog-footer">
+      @if (showOverrideConfirm()) {
+        <button class="btn btn-secondary" (click)="cancelOverride()">Geri Dön</button>
+        @if (canOverride() && !hasBlockingViolation()) {
+          <button class="btn btn-warning" [disabled]="!overrideConfirmed() || !overrideReason().trim() || saving()" (click)="confirmOverride()">
+            @if (saving()) { <span class="btn-spinner"></span> Kaydediliyor... }
+            @else { Yetkili İstisna ile Ata }
+          </button>
+        }
+      } @else {
+        <button class="btn btn-secondary" (click)="close()">İptal (Esc)</button>
+        <button class="btn btn-primary" [disabled]="!selectedId() || saving() || blockerCount() > 0" (click)="save()">
+          @if (saving()) { <span class="btn-spinner"></span> Kaydediliyor... }
+          @else if (blockerCount() > 0) { Atama Engellendi }
+          @else { Nöbeti Kaydet (Enter) }
+        </button>
+      }
+    </div>
+  </div>
+</div>

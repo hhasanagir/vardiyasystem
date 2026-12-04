@@ -1,0 +1,175 @@
+<div class="onboarding-overlay">
+  <!-- Tooltip Guide -->
+  @if (tooltipVisible()) {
+    <div class="tooltip-guide" [style.top.px]="tooltipY()" [style.left.px]="tooltipX()">
+      <div class="tooltip-content">
+        <i class="pi pi-info-circle"></i>
+        <span>{{ tooltipText() }}</span>
+      </div>
+      <div class="tooltip-arrow"></div>
+    </div>
+  }
+
+  <!-- Welcome Screen -->
+  @if (currentStep() === 'welcome') {
+    <div class="welcome-screen">
+      <div class="welcome-content">
+        <div class="logo">
+          <i class="pi pi-calendar-plus"></i>
+        </div>
+        <h1>Vardiya Planlama</h1>
+        <p class="tagline">Vardiya planlamayı saatlerden saniyelere indirin</p>
+
+        <div class="features">
+          <div class="feature">
+            <i class="pi pi-bolt"></i>
+            <span>Otomatik Planlama</span>
+          </div>
+          <div class="feature">
+            <i class="pi pi-chart-bar"></i>
+            <span>Adalet Skoru</span>
+          </div>
+          <div class="feature">
+            <i class="pi pi-sync"></i>
+            <span>Değişim Talepleri</span>
+          </div>
+        </div>
+
+        <div class="actions">
+          <p-button 
+            label="Demo Modunu Gör" 
+            icon="pi pi-play" 
+            styleClass="demo-btn"
+            (onClick)="startDemo()">
+          </p-button>
+          <p-button 
+            label="Kendi Verilerimle Başla" 
+            icon="pi pi-arrow-right"
+            styleClass="start-btn"
+            [outlined]="true"
+            (onClick)="skipToApp()">
+          </p-button>
+        </div>
+      </div>
+
+      <div class="visual">
+        <div class="floating-cards">
+          <div class="card card-1">
+            <i class="pi pi-calendar"></i>
+            <span>7 gün</span>
+          </div>
+          <div class="card card-2">
+            <i class="pi pi-users"></i>
+            <span>10 personel</span>
+          </div>
+          <div class="card card-3">
+            <i class="pi pi-chart-line"></i>
+            <span>85% adil</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Generate Animation -->
+  @if (currentStep() === 'generate') {
+    <div class="generate-screen">
+      <div class="generate-content">
+        <div class="spinner">
+          <i class="pi pi-spin pi-spinner"></i>
+        </div>
+        <h2>Plan Oluşturuluyor</h2>
+        <p>Adaletli vardiya dağılımı hesaplanıyor...</p>
+      </div>
+    </div>
+  }
+
+  <!-- Results Preview -->
+  @if (['interact', 'scenario', 'insights', 'cta'].includes(currentStep())) {
+    <div class="results-screen" [class.fullscreen]="currentStep() === 'cta'">
+      <div class="results-header">
+        <button pButton class="p-button-text skip-btn" label="Atla" (click)="skipToApp()"></button>
+      </div>
+
+      <div class="results-content">
+        @if (currentStep() !== 'cta') {
+          <div class="success-banner">
+            <i class="pi pi-check-circle"></i>
+            <span>Plan oluşturuldu - Adalet Skoru: {{ fairnessScore() }}</span>
+          </div>
+        }
+
+        <!-- Interactive Grid Preview -->
+        <div class="grid-preview">
+          <h3>Vardiya Plan Önizlemesi</h3>
+          <div class="mini-grid">
+            @for (day of [1,2,3,4,5,6,7]; track day) {
+              <div class="mini-cell" [class.filled]="day <= 5">
+                <span class="day">{{ day }}. Gün</span>
+                @if (day <= 5) {
+                  <span class="person">Personel {{ day }}</span>
+                } @else {
+                  <span class="empty">Boş</span>
+                }
+              </div>
+            }
+          </div>
+          <p class="hint"> Hücrelere tıklayarak değişiklik yapabilirsiniz</p>
+        </div>
+
+        <!-- Scenario Buttons -->
+        <div class="scenario-buttons">
+          <p-button label="İzin Talebi Simüle Et" icon="pi pi-calendar-minus" (onClick)="simulateLeave()"></p-button>
+          <p-button label="Değişim Talebi" icon="pi pi-sync" (onClick)="simulateSwap()"></p-button>
+        </div>
+
+        <!-- Insights Panel -->
+        <div class="insights-panel">
+          <h3>İçgörüler</h3>
+          <div class="insight-item">
+            <span class="label">Adalet Skoru</span>
+            <span class="value good">85/100</span>
+          </div>
+          <div class="insight-item">
+            <span class="label">Eşit Dağılım</span>
+            <span class="value good">Mükemmel</span>
+          </div>
+          <div class="insight-item">
+            <span class="label">Uyarılar</span>
+            <span class="value warning">2 kısaca</span>
+          </div>
+        </div>
+
+        @if (currentStep() === 'cta') {
+          <div class="cta-section">
+            <h2>Kendi verilerinizle başlayın</h2>
+            <p>10 dakika içinde ilk vardiya planınızı oluşturun</p>
+            <p-button 
+              label="Uygulamaya Git" 
+              icon="pi pi-arrow-right"
+              styleClass="cta-main-btn"
+              size="large"
+              (onClick)="finishOnboarding()">
+            </p-button>
+            <button pButton class="p-button-text" label="Demo verilerini temizle" (click)="clearDemo()"></button>
+          </div>
+        } @else {
+          <div class="navigation">
+            <p-button label="İleri" icon="pi pi-arrow-right" iconPos="right" (onClick)="nextStep()"></p-button>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Progress Indicator -->
+  <div class="progress-dots">
+    @for (step of steps; track step; let i = $index) {
+      <div 
+        class="dot" 
+        [class.active]="currentStep() === step"
+        [class.completed]="stepIndex(step) < stepIndex(currentStep())">
+      </div>
+    }
+  </div>
+</div>
