@@ -7,7 +7,14 @@ import { TagModule } from 'primeng/tag';
 import { CardModule } from 'primeng/card';
 import { TooltipModule } from 'primeng/tooltip';
 import { ScheduleApiService } from '../../services/schedule-api.service';
+import { ApiService } from '../../../../core/api/api.service';
 import type { Schedule, ScheduleStatus } from '../../models';
+
+interface UnitNameRow {
+  id: string;
+  name: string;
+  code: string;
+}
 
 @Component({
   selector: 'app-schedule-list',
@@ -19,9 +26,11 @@ import type { Schedule, ScheduleStatus } from '../../models';
 })
 export class ScheduleListComponent implements OnInit {
   private readonly api = inject(ScheduleApiService);
+  private readonly coreApi = inject(ApiService);
   private readonly router = inject(Router);
 
   readonly schedules = signal<Schedule[]>([]);
+  readonly unitNames = signal<Record<string, string>>({});
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
 
@@ -62,11 +71,12 @@ export class ScheduleListComponent implements OnInit {
   };
 
   ngOnInit(): void {
+    this.loadUnits();
     this.loadSchedules();
   }
 
   unitLabel(unitId: string): string {
-    return this.unitLabels[unitId] || unitId;
+    return this.unitNames()[unitId] || this.unitLabels[unitId] || unitId;
   }
 
   monthName(month: number): string {
@@ -87,6 +97,20 @@ export class ScheduleListComponent implements OnInit {
 
   refresh(): void {
     this.loadSchedules();
+  }
+
+  private loadUnits(): void {
+    this.coreApi.get<UnitNameRow[]>('/units', { silent: true }).subscribe({
+      next: (units) => {
+        const names: Record<string, string> = {};
+        for (const unit of units ?? []) {
+          names[unit.id] = unit.name || unit.code;
+        }
+        this.unitNames.set(names);
+      },
+      // Keep the raw id fallback rather than failing the whole list.
+      error: () => this.unitNames.set({}),
+    });
   }
 
   private loadSchedules(): void {
