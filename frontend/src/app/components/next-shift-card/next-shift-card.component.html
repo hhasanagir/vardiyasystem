@@ -1,0 +1,17 @@
+<div class="card next-shift-card">
+  <div class="card-header">
+    <h3>Sonraki Vardiya</h3>
+    <span class="badge badge-info">{{ nextShiftLabel() }}</span>
+  </div>
+  <div class="next-shift-body">
+    <div class="next-shift-avatar">{{ nextInitial() }}</div>
+    <div class="next-shift-info">
+      <span class="next-shift-name">{{ nextTechnician() }}</span>
+      <span class="next-shift-time">{{ shiftTime() }}</span>
+      <span class="next-shift-device">{{ assignedDevice() }}</span>
+    </div>
+    <button class="btn btn-primary btn-sm" (click)="goToHandover()">
+      Devir Teslim →
+    </button>
+  </div>
+</div>

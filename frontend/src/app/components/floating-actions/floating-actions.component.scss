@@ -1,0 +1,19 @@
+.fab-container { position: fixed; bottom: 80px; right: 16px; z-index: 9999; }
+@media (min-width: 769px) { .fab-container { bottom: 24px; } }
+.fab-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.3); z-index: -1; }
+.fab-btn { width: 52px; height: 52px; border-radius: 50%; border: none; background: var(--status-color, #3b82f6); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 16px rgba(59,130,246,0.3); transition: all var(--transition-fast); position: relative; }
+.fab-btn:hover { transform: scale(1.08); }
+.fab-btn.active { transform: rotate(45deg); }
+.fab-menu { position: absolute; bottom: 64px; right: 0; width: 260px; background: var(--bg-card, #1e293b); border: 1px solid var(--border-subtle, #334155); border-radius: var(--radius-lg, 12px); overflow: hidden; box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+.fab-menu-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border-subtle, #334155); }
+.fab-menu-title { font-size: 13px; font-weight: 600; color: var(--text-primary, #f1f5f9); }
+.fab-close { background: none; border: none; color: var(--text-muted, #64748b); font-size: 20px; cursor: pointer; padding: 0; line-height: 1; }
+.fab-menu-items { padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+.fab-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: none; border-radius: var(--radius-md, 8px); background: transparent; color: var(--text-secondary, #94a3b8); font-size: 13px; font-weight: 500; cursor: pointer; text-decoration: none; transition: all var(--transition-fast); }
+.fab-item:hover { background: var(--bg-hover, #1e293b); color: var(--text-primary, #f1f5f9); }
+.fab-item svg { flex-shrink: 0; }
+.fab-item-primary { color: #4ade80; }
+.fab-item-primary:hover { background: rgba(74,222,128,0.1); }
+.fab-item-danger { color: #f87171; }
+.fab-item-danger:hover { background: rgba(248,113,113,0.1); }
+.fab-timer { display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-top: 1px solid var(--border-subtle, #334155); font-size: 12px; color: #4ade80; }

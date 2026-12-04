@@ -1,0 +1,27 @@
+<div class="register-container">
+  <p-card header="Kayıt Ol" styleClass="w-full max-w-md">
+    <div class="flex flex-column gap-3">
+      <div class="flex flex-column gap-2">
+        <label for="name">Ad Soyad</label>
+        <input pInputText id="name" [(ngModel)]="name" placeholder="Adınız soyadınız" />
+      </div>
+      <div class="flex flex-column gap-2">
+        <label for="email">E-posta</label>
+        <input pInputText id="email" [(ngModel)]="email" placeholder="E-posta adresiniz" />
+      </div>
+      <div class="flex flex-column gap-2">
+        <label for="password">Şifre</label>
+        <input pInputText id="password" type="password" [(ngModel)]="password" placeholder="Şifreniz" />
+      </div>
+      <div class="flex flex-column gap-2">
+        <label for="organization">Kurum Adı</label>
+        <input pInputText id="organization" [(ngModel)]="organizationName" placeholder="Kurum adı" />
+      </div>
+      @if (error()) {
+        <div class="error-message">{{ error() }}</div>
+      }
+      <p-button label="Kayıt Ol" (onClick)="register()" [loading]="loading()" styleClass="w-full"></p-button>
+      <p-button label="Giriş Sayfasına Dön" (onClick)="goToLogin()" [outlined]="true" styleClass="w-full"></p-button>
+    </div>
+  </p-card>
+</div>

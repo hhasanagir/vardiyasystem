@@ -1,0 +1,31 @@
+<div class="card device-card">
+  <div class="card-header">
+    <h3>Cihaz Durumu</h3>
+    <button class="btn btn-ghost btn-sm" (click)="refresh()">Yenile</button>
+  </div>
+  <div class="device-list">
+    @for (dev of devices(); track dev.id) {
+      <div class="device-item" [class.active]="dev.currentStatus?.status === 'active'"
+           [class.maintenance]="dev.currentStatus?.status === 'maintenance'"
+           [class.fault]="dev.currentStatus?.status === 'fault'"
+           [class.out]="dev.currentStatus?.status === 'out_of_service'">
+        <div class="device-info">
+          <span class="device-name">{{ dev.name }}</span>
+          <span class="device-code">{{ dev.code }}</span>
+        </div>
+        <span class="device-status-badge" [class.badge-success]="(!dev.currentStatus || dev.currentStatus.status === 'active')"
+              [class.badge-warning]="dev.currentStatus?.status === 'maintenance'"
+              [class.badge-error]="dev.currentStatus?.status === 'fault'"
+              [class.badge-neutral]="dev.currentStatus?.status === 'out_of_service'">
+          {{ statusLabel(dev.currentStatus?.status || 'active') }}
+        </span>
+        <div class="device-actions" [class.open]="updatingDevice() === dev.id">
+          <button class="status-btn s-active" (click)="setStatus(dev.id, 'active')" title="Aktif">A</button>
+          <button class="status-btn s-maintenance" (click)="setStatus(dev.id, 'maintenance')" title="Bakım">B</button>
+          <button class="status-btn s-fault" (click)="setStatus(dev.id, 'fault')" title="Arıza">!</button>
+          <button class="status-btn s-out" (click)="setStatus(dev.id, 'out_of_service')" title="Hizmet Dışı">X</button>
+        </div>
+      </div>
+    }
+  </div>
+</div>

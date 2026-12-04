@@ -1,0 +1,26 @@
+<div class="card task-card">
+  <div class="card-header">
+    <h3>Bugünkü Görevlerim</h3>
+    <span class="badge badge-neutral">{{ progress().completed }}/{{ progress().total }}</span>
+  </div>
+  <div class="task-progress">
+    <div class="progress-bar">
+      <div class="progress-fill" [style.width.%]="progress().percentage"></div>
+    </div>
+    <span class="progress-text">%{{ progress().percentage }} tamamlandı</span>
+  </div>
+  <div class="task-list">
+    @for (task of tasks(); track task.id) {
+      <label class="task-item" [class.completed]="task.status === 'completed'" [class.skipped]="task.status === 'skipped'">
+        <input type="checkbox" [checked]="task.status === 'completed'"
+               (change)="toggleTask(task)"
+               [disabled]="toggling() === task.id" />
+        <span class="checkmark"></span>
+        <span class="task-label">{{ task.label }}</span>
+        @if (task.status === 'completed') {
+          <span class="task-done">✓</span>
+        }
+      </label>
+    }
+  </div>
+</div>

@@ -1,0 +1,18 @@
+@if (sessionTimeout.showWarning()) {
+  <div class="session-warning-overlay">
+    <div class="session-warning-modal">
+      <div class="sw-icon">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      </div>
+      <h3>Oturum Süresi Doluyor</h3>
+      <p>Güvenliğiniz için oturumunuz {{ sessionTimeout.remainingSeconds() }} saniye içinde sonlanacak.</p>
+      <div class="sw-timer">
+        <div class="sw-timer-bar" [style.width.%]="(sessionTimeout.remainingSeconds() / 300) * 100"></div>
+      </div>
+      <div class="sw-actions">
+        <button class="btn btn-primary" (click)="sessionTimeout.extendSession()">Oturumu Uzat</button>
+        <button class="btn btn-ghost" (click)="sessionTimeout.dismissWarning()">Kapat</button>
+      </div>
+    </div>
+  </div>
+}
