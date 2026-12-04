@@ -145,6 +145,19 @@ describe('GenerateDialogComponent — real generation flow (P1-A2)', () => {
     expect(empty.component.resultMode()).toBe(false);
   });
 
+  it('closes the dialog and clears transient state on dismiss', () => {
+    h.component.open.set(true);
+    h.component.resultMode.set(true);
+    h.component.error.set('boom');
+
+    h.component.onClose();
+
+    expect(h.component.open()).toBe(false);
+    expect(h.component.resultMode()).toBe(false);
+    expect(h.component.error()).toBeNull();
+    expect(h.store.setGenerating).toHaveBeenLastCalledWith(false);
+  });
+
   it('uses measured elapsed time instead of a synthetic random duration', async () => {
     const fresh = await build();
     const clock = [1_000, 3_600];

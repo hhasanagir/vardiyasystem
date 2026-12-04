@@ -1,9 +1,9 @@
 @if (open()) {
-  <div class="dialog-overlay" (click)="close.emit()">
+  <div class="dialog-overlay" (click)="onClose()">
     <div class="dialog" (click)="$event.stopPropagation()">
       <div class="dialog-header">
         <h3>Planı Yayınla</h3>
-        <button class="close-btn" (click)="close.emit()">&times;</button>
+        <button class="close-btn" (click)="onClose()">&times;</button>
       </div>
       <div class="dialog-body">
         <div class="warning-banner">
@@ -34,7 +34,7 @@
         </div>
       </div>
       <div class="dialog-footer">
-        <button class="btn-secondary" (click)="close.emit()">İptal</button>
+        <button class="btn-secondary" (click)="onClose()">İptal</button>
         <button class="btn-primary" (click)="onConfirm()" [disabled]="publishing() || hardViolations() > 0">
           {{ publishing() ? 'Yayınlanıyor...' : 'Yayınla' }}
         </button>
