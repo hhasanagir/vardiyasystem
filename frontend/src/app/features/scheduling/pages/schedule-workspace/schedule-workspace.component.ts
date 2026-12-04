@@ -27,6 +27,7 @@ import { MobileDayViewComponent } from '../../components/mobile-day-view/mobile-
 import { PersonnelViewComponent } from '../../components/personnel-view/personnel-view.component';
 import { DeviceViewComponent } from '../../components/device-view/device-view.component';
 import { ConflictViewComponent } from '../../components/conflict-view/conflict-view.component';
+import { canUseApprovalAction } from '../../utils/schedule-approval';
 
 @Component({
   selector: 'app-schedule-workspace',
@@ -72,6 +73,15 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
 
   readonly viewMode = signal<ViewMode>('grid');
   readonly isMobile = signal(false);
+
+  // The API enforces a minimum approver role in addition to the permission, so
+  // a permission-only check can show actions that are guaranteed to 403.
+  readonly canApproveAction = computed(() =>
+    canUseApprovalAction(this.rbac.hasPermission('schedule.approve'), this.rbac.roleNames()),
+  );
+  readonly canRejectAction = computed(() =>
+    canUseApprovalAction(this.rbac.hasPermission('schedule.reject'), this.rbac.roleNames()),
+  );
 
   readonly tabs = computed(() => [
     { id: 'conflicts' as ScheduleTab, label: 'Çakışmalar', badge: () => this.store.conflicts().length || null, badgeClass: () => 'badge-error' },
