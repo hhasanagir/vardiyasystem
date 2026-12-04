@@ -1,0 +1,15 @@
+.skeleton { display: flex; }
+.skeleton-line {
+  background: linear-gradient(90deg, var(--bg-secondary) 25%, var(--bg-hover) 50%, var(--bg-secondary) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+  border-radius: var(--radius-sm);
+  height: 1rem;
+  margin-bottom: 0.5rem;
+}
+.skeleton-card { padding: 1.5rem; width: 100%; }
+.skeleton-table-row { display: flex; gap: 1rem; align-items: center; padding: 0.75rem 1rem; width: 100%; }
+.skeleton-avatar { width: 2.5rem; height: 2.5rem; border-radius: 9999px; background: var(--bg-secondary); animation: shimmer 1.5s ease-in-out infinite; }
+.skeleton-cell { flex: 1; height: 1rem; border-radius: var(--radius-sm); background: var(--bg-secondary); animation: shimmer 1.5s ease-in-out infinite; }
+.skeleton-kpi { padding: 1rem; width: 100%; }
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }

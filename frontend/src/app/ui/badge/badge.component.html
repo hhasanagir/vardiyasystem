@@ -1,0 +1,6 @@
+<span class="badge" [class]="severity()" [class.badge-pulse]="pulse()" [class.badge-dot]="dot()">
+  @if (dot()) {
+    <span class="badge-dot-indicator" aria-hidden="true"></span>
+  }
+  <ng-content></ng-content>
+</span>

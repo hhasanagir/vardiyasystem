@@ -1,0 +1,17 @@
+<div class="quick-actions">
+  <button class="qa-fab" (click)="open.set(!open())" [class.qa-fab-open]="open()" aria-label="Hızlı işlemler">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+      <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+    </svg>
+  </button>
+  @if (open()) {
+    <div class="qa-menu" role="menu" aria-label="Hızlı işlemler">
+      @for (action of filteredActions(); track action.id) {
+        <button class="qa-item" (click)="execute(action)" role="menuitem">
+          <span class="qa-icon" [innerHTML]="action.icon | safeHtml"></span>
+          <span class="qa-label">{{ action.label }}</span>
+        </button>
+      }
+    </div>
+  }
+</div>

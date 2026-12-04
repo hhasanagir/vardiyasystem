@@ -1,0 +1,12 @@
+<div class="empty-state" role="status" aria-label="Veri bulunamadı">
+  <div class="empty-state-icon" [innerHTML]="icon() | safeHtml"></div>
+  <h3 class="empty-state-title">{{ title() }}</h3>
+  @if (description()) {
+    <p class="empty-state-description">{{ description() }}</p>
+  }
+  @if (actionLabel()) {
+    <button class="empty-state-action" (click)="action.emit()">
+      {{ actionLabel() }}
+    </button>
+  }
+</div>

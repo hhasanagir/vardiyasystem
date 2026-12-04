@@ -1,0 +1,111 @@
+<div class="table-wrapper" [class.table-loading]="loading()">
+  @if (loading() && skeleton()) {
+    <div class="table-skeleton">
+      @for (row of [1,2,3,4,5]; track row) {
+        <div class="table-row-skeleton">
+          <div class="skeleton-avatar"></div>
+          @for (col of visibleColumns(); track col.key) {
+            <div class="skeleton-cell"></div>
+          }
+        </div>
+      }
+    </div>
+  }
+  @if (!loading() || !skeleton()) {
+    <div class="table-scroll" [style.max-height]="maxHeight()">
+      <table class="table" role="table" aria-label="{{ ariaLabel() }}">
+        <thead>
+          <tr>
+            @if (selectable()) {
+              <th class="table-checkbox">
+                <input type="checkbox" [checked]="allSelected()" (change)="toggleAll()" aria-label="Tümünü seç"/>
+              </th>
+            }
+            <th class="table-row-num">#</th>
+            @for (col of visibleColumns(); track col.key) {
+              <th
+                [style.width]="col.width"
+                [class.table-sortable]="col.sortable"
+                (click)="col.sortable && sort(col.key)"
+              >
+                {{ col.header }}
+                @if (col.sortable && sortKey() === col.key) {
+                  <span class="sort-indicator">{{ sortDir() === 'asc' ? '▲' : '▼' }}</span>
+                }
+              </th>
+            }
+          </tr>
+        </thead>
+        @if (virtualScroll()) {
+          <cdk-virtual-scroll-viewport
+            [itemSize]="48"
+            class="table-virtual-scroll"
+            role="presentation"
+          >
+            <tbody>
+              <tr *cdkVirtualFor="let row of data(); trackBy: trackByFn || trackByIndex">
+                @if (selectable()) {
+                  <td class="table-checkbox">
+                    <input type="checkbox" [checked]="isSelected(row)" (change)="toggleRow(row)" aria-label="Seç"/>
+                  </td>
+                }
+                <td class="table-row-num">
+                  <span class="row-num">{{ data().indexOf(row) + 1 }}</span>
+                </td>
+                <ng-container *ngFor="let col of visibleColumns(); trackBy: colTrackBy">
+                  <td [class]="col.cellClass || ''">
+                    @if (cellTemplate && col.key === 'actions') {
+                      <ng-container *ngTemplateOutlet="cellTemplate; context: { $implicit: row }"/>
+                    } @else {
+                      {{ row[col.key] }}
+                    }
+                  </td>
+                </ng-container>
+              </tr>
+            </tbody>
+          </cdk-virtual-scroll-viewport>
+        } @else {
+          <tbody>
+            @for (row of data(); track resolveTrackBy($index, row)) {
+              <tr [class.table-row-selected]="isSelected(row)">
+                @if (selectable()) {
+                  <td class="table-checkbox">
+                    <input type="checkbox" [checked]="isSelected(row)" (change)="toggleRow(row)" aria-label="Seç"/>
+                  </td>
+                }
+                <td class="table-row-num">
+                  <span class="row-num">{{ data().indexOf(row) + 1 }}</span>
+                </td>
+                @for (col of visibleColumns(); track col.key) {
+                  <td [class]="col.cellClass || ''">
+                    @if (cellTemplate && col.key === 'actions') {
+                      <ng-container *ngTemplateOutlet="cellTemplate; context: { $implicit: row }"/>
+                    } @else {
+                      {{ row[col.key] }}
+                    }
+                  </td>
+                }
+              </tr>
+            } @empty {
+              <tr>
+                <td [attr.colspan]="visibleColumns().length + 2" class="table-empty">
+                  <app-empty-state [title]="emptyTitle()" [description]="emptyDescription()"/>
+                </td>
+              </tr>
+            }
+          </tbody>
+        }
+      </table>
+    </div>
+  }
+  @if (paginator()) {
+    <div class="table-paginator">
+      <span class="paginator-info">{{ data().length }} kayıt</span>
+      <div class="paginator-controls">
+        <button (click)="page.set(page() - 1)" [disabled]="page() === 0" aria-label="Önceki sayfa">‹</button>
+        <span class="paginator-current">{{ page() + 1 }} / {{ totalPages() }}</span>
+        <button (click)="page.set(page() + 1)" [disabled]="page() >= totalPages() - 1" aria-label="Sonraki sayfa">›</button>
+      </div>
+    </div>
+  }
+</div>

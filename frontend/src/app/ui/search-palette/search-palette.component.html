@@ -1,0 +1,65 @@
+@if (visible()) {
+  <div class="search-overlay" (click)="close()" (keydown.escape)="close()"></div>
+  <div class="search-panel" role="dialog" aria-label="Hızlı arama" aria-modal="true">
+    <div class="search-input-wrapper">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input
+        #searchInput
+        [(ngModel)]="query"
+        (keydown.arrowdown)="moveSelection(1)"
+        (keydown.arrowup)="moveSelection(-1)"
+        (keydown.enter)="select(selectedIndex())"
+        placeholder="Sayfaları, kişileri ve işlemleri ara... (Ctrl+K)"
+        class="search-input"
+        aria-label="Arama"
+        autofocus
+      />
+      <kbd class="search-hint">ESC</kbd>
+    </div>
+    @if (query()) {
+      @if (filteredItems().length > 0) {
+        <div class="search-results" role="listbox">
+          @for (item of filteredItems(); track item.id; let i = $index) {
+            <button
+              class="search-item"
+              [class.search-item-active]="i === selectedIndex()"
+              (click)="select(i)"
+              (mouseenter)="selectedIndex.set(i)"
+              role="option"
+              [attr.aria-selected]="i === selectedIndex()"
+            >
+              <span class="search-item-icon" [innerHTML]="item.icon | safeHtml"></span>
+              <div class="search-item-content">
+                <span class="search-item-label">{{ item.label }}</span>
+                <span class="search-item-desc">{{ item.description }}</span>
+              </div>
+              <kbd class="search-item-shortcut">↵</kbd>
+            </button>
+          }
+        </div>
+      } @else {
+        <div class="search-empty">Sonuç bulunamadı</div>
+      }
+    } @else {
+      <div class="search-categories">
+        @for (cat of categories(); track cat.name) {
+          <div class="search-category">
+            <div class="search-category-title">{{ cat.name }}</div>
+            <div class="search-category-items">
+              @for (item of cat.items; track item.id) {
+                <button class="search-item" (click)="navigate(item.route); close()">
+                  <span class="search-item-icon" [innerHTML]="item.icon | safeHtml"></span>
+                  <div class="search-item-content">
+                    <span class="search-item-label">{{ item.label }}</span>
+                  </div>
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+}
