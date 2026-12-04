@@ -1,0 +1,44 @@
+@if (open()) {
+  <div class="dialog-overlay" (click)="close.emit()">
+    <div class="dialog" (click)="$event.stopPropagation()">
+      <div class="dialog-header">
+        <h3>Planı Yayınla</h3>
+        <button class="close-btn" (click)="close.emit()">&times;</button>
+      </div>
+      <div class="dialog-body">
+        <div class="warning-banner">
+          <span class="warning-icon">⚠</span>
+          <span>Yayınlanan plan değiştirilemez. Yeni değişiklikler için_revizyon_oluşturmanız gerekir.</span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat">
+            <span class="stat-label">Sürüm</span>
+            <span class="stat-value">v{{ version() }}</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Atama</span>
+            <span class="stat-value">{{ assignmentCount() }}</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Puan</span>
+            <span class="stat-value" [class.ok]="score() >= 80" [class.warn]="score() < 80">{{ score() | number:'1.0-1' }}</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Ciddi İhlal</span>
+            <span class="stat-value" [class.error]="hardViolations() > 0" [class.ok]="hardViolations() === 0">{{ hardViolations() }}</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Uyarı</span>
+            <span class="stat-value" [class.warn]="softViolations() > 0">{{ softViolations() }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="dialog-footer">
+        <button class="btn-secondary" (click)="close.emit()">İptal</button>
+        <button class="btn-primary" (click)="onConfirm()" [disabled]="publishing() || hardViolations() > 0">
+          {{ publishing() ? 'Yayınlanıyor...' : 'Yayınla' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

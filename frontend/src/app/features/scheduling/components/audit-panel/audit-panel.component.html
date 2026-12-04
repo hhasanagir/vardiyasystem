@@ -1,0 +1,29 @@
+<div class="audit-panel">
+  <div class="panel-header">
+    <h4>Denetim Kaydı</h4>
+  </div>
+  <div class="panel-body">
+    @if (loading()) {
+      <div class="empty-audit">Denetim kayıtları yükleniyor…</div>
+    } @else if (error()) {
+      <div class="empty-audit">{{ error() }}</div>
+    } @else if (entries().length > 0) {
+      <div class="audit-timeline">
+        @for (entry of entries(); track entry.when + entry.what + entry.who) {
+          <div class="audit-entry">
+            <div class="entry-dot"></div>
+            <div class="entry-content">
+              <div class="entry-what">{{ entry.what }}</div>
+              <div class="entry-meta">
+                <span class="entry-who">{{ entry.who }}</span>
+                <span class="entry-when">{{ entry.when }}</span>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="empty-audit">Denetim kaydı mevcut değil.</div>
+    }
+  </div>
+</div>

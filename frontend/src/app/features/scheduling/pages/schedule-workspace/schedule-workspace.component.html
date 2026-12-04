@@ -1,0 +1,175 @@
+<div class="schedule-workspace" [class.is-mobile]="isMobile()">
+  <app-connection-indicator />
+
+  <app-schedule-toolbar
+    [scheduleId]="store.scheduleId()"
+    [status]="store.status()"
+    [version]="store.version()"
+    [loading]="store.loading()"
+    [executing]="cmdService.executing()"
+    [isEditable]="store.isEditable()"
+    [score]="store.overallScore()"
+    [generating]="store.generating()"
+    [connectionState]="store.connectionState()"
+    (unitChange)="onUnitChange($event)"
+    (monthChange)="onMonthChange($event)"
+    (validate)="onValidate()"
+    (submitReview)="onSubmitReview()"
+    (approve)="onApprove()"
+    (reject)="onReject()"
+    (publish)="onPublish()"
+    (archive)="onArchive()"
+    (revertToDraft)="onRevertToDraft()"
+    (rollback)="onRollback($event)"
+    (refresh)="onRefresh()"
+    (generate)="onGenerate()"
+  />
+
+  <!-- Score Header -->
+  @if (store.scheduleScore(); as score) {
+    <div class="score-header">
+      <div class="score-item">
+        <span class="score-label">Puan</span>
+        <span class="score-value" [class.high]="score.overall >= 80" [class.mid]="score.overall >= 60 && score.overall < 80" [class.low]="score.overall < 60">
+          {{ score.overall | number:'1.0-1' }}<span class="score-max">/100</span>
+        </span>
+      </div>
+      <div class="score-item">
+        <span class="score-label">Adalet</span>
+        <span class="score-value" [class.high]="score.fairness >= 80" [class.warn]="score.fairness < 80">{{ score.fairness | number:'1.0-1' }}</span>
+      </div>
+      <div class="score-item">
+        <span class="score-label">Ihlal</span>
+        <span class="score-value" [class.ok]="score.hardViolations === 0" [class.error]="score.hardViolations > 0">{{ score.hardViolations }}</span>
+      </div>
+    </div>
+  }
+
+  <!-- Version Conflict Overlay -->
+  @if (store.hasVersionConflict()) {
+    <div class="conflict-overlay">
+      <div class="conflict-dialog">
+        <div class="conflict-icon">!</div>
+        <h3>Sürüm Çakışması</h3>
+        <p>Bu plan baska bir kullanici tarafindan guncellendi.</p>
+        <div class="conflict-versions">
+          <span class="your-version">Sürümünüz: v{{ store.versionConflict().localVersion }}</span>
+          <span class="server-version">Sunucu: v{{ store.versionConflict().serverVersion }}</span>
+        </div>
+        <div class="conflict-actions">
+          <button class="btn-secondary" (click)="onResolveConflict('reload')">Sunucudan Yükle</button>
+          <button class="btn-secondary" (click)="onResolveConflict('compare')">Karşılaştır</button>
+          <button class="btn-primary" (click)="onResolveConflict('keep')">Korumaya Devam Et</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Offline Warning -->
+  @if (offlineGuard.isOffline() && store.schedule()) {
+    <div class="offline-banner" role="alert">
+      <span class="offline-icon">!</span>
+      <span>Çevrimdışı: Yayınlama, onaylama ve geri alma işlemleri şu an çalıştırılamaz.</span>
+    </div>
+  }
+
+  <div class="workspace-toolbar-row">
+    <app-view-switcher (viewChange)="onViewChange($event)" />
+    <app-search-input />
+  </div>
+
+  @if (!isMobile() && viewMode() === 'grid') {
+    <app-filter-bar (filterChange)="onFilterChange($event)" />
+  }
+
+  <div class="workspace-body">
+    <div class="workspace-grid-area">
+      @if (store.loading()) {
+        <div class="workspace-loading">
+          <div class="spinner"></div>
+          <span>Plan yukleniyor...</span>
+        </div>
+      } @else if (store.generating()) {
+        <div class="workspace-loading">
+          <div class="spinner"></div>
+          <span>Vardiya planı üretiliyor...</span>
+          @if (store.generatingProgress() > 0) {
+            <div class="progress-text">{{ store.generatingProgress() }}%</div>
+          }
+        </div>
+      } @else if (store.publishing()) {
+        <div class="workspace-loading">
+          <div class="spinner"></div>
+          <span>Plan yayinlaniyor...</span>
+        </div>
+      } @else if (store.error()) {
+        <div class="workspace-error">
+          <span class="error-icon">!</span>
+          <span>{{ store.error() }}</span>
+          @if (store.activeError()?.retryable) {
+            <button (click)="onRefresh()">Tekrar Dene</button>
+          }
+        </div>
+      } @else if (!store.schedule()) {
+        <div class="workspace-empty">
+          <h3>Plan bulunamadi</h3>
+          <p>Bu birim ve ay icin plan olusturulmamis.</p>
+          <button class="btn-primary" (click)="onCreateSchedule()">Yeni Plan Olustur</button>
+        </div>
+      } @else {
+        <!-- Mobile: day-by-day view -->
+        @if (isMobile()) {
+          <app-mobile-day-view />
+        } @else {
+          @switch (viewMode()) {
+            @case ('grid') {
+              <app-schedule-grid
+                [selectedAssignmentId]="store.selectedAssignmentId()"
+                [isEditable]="store.isEditable()"
+                (assignmentClick)="onAssignmentClick($event)"
+                (cellClick)="onCellClick($event)"
+              />
+            }
+            @case ('personnel') { <app-personnel-view /> }
+            @case ('device') { <app-device-view /> }
+            @case ('conflicts') { <app-conflict-view /> }
+            @default {
+              <app-schedule-grid
+                [selectedAssignmentId]="store.selectedAssignmentId()"
+                [isEditable]="store.isEditable()"
+                (assignmentClick)="onAssignmentClick($event)"
+                (cellClick)="onCellClick($event)"
+              />
+            }
+          }
+        }
+      }
+    </div>
+
+    <div class="workspace-panels">
+      <div class="panel-tabs">
+        @for (tab of tabs(); track tab.id) {
+          <button class="panel-tab" [class.active]="store.activeTab() === tab.id" (click)="store.setActiveTab(tab.id)">
+            {{ tab.label }}
+            @if (tab.badge()) {
+              <span class="badge" [class]="tab.badgeClass()">{{ tab.badge() }}</span>
+            }
+          </button>
+        }
+      </div>
+      <div class="panel-content">
+        @switch (store.activeTab()) {
+          @case ('conflicts') { <app-conflict-panel /> }
+          @case ('validation') { <app-validation-panel /> }
+          @case ('fairness') { <app-fairness-panel /> }
+          @case ('versions') { <app-version-panel /> }
+          @case ('approval') { <app-approval-panel /> }
+          @default { <app-conflict-panel /> }
+        }
+      </div>
+    </div>
+  </div>
+
+  <app-generate-dialog #generateDialog (resultReady)="onGenerationComplete()" />
+  <app-publish-dialog #publishDialog (confirm)="onPublishConfirm()" />
+</div>

@@ -1,0 +1,28 @@
+<div class="personnel-view">
+  @for (p of personnelSummaries(); track p.personnelId) {
+    <div class="personnel-card">
+      <div class="card-header">
+        <span class="card-name">{{ p.personnelName }}</span>
+        <span class="card-total">{{ p.totalDays }} gun</span>
+      </div>
+      <div class="shift-bar">
+        @for (entry of getShiftEntries(p); track entry[0]) {
+          <div
+            class="shift-segment"
+            [style.flex]="entry[1]"
+            [style.background]="getColor(entry[0])"
+            [attr.aria-label]="getLabel(entry[0]) + ': ' + entry[1] + ' gun'"
+          ></div>
+        }
+      </div>
+      <div class="shift-legend">
+        @for (entry of getShiftEntries(p); track entry[0]) {
+          <span class="legend-item">
+            <span class="legend-dot" [style.background]="getColor(entry[0])"></span>
+            {{ getLabel(entry[0]) }}: {{ entry[1] }}
+          </span>
+        }
+      </div>
+    </div>
+  }
+</div>

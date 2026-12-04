@@ -1,0 +1,43 @@
+<div class="filter-bar" role="search" aria-label="Vardiya filtreleri">
+  <div class="filter-group">
+    <label for="filter-personnel">Personel</label>
+    <select id="filter-personnel" multiple [ngModel]="selectedPersonnel()" (ngModelChange)="onPersonnelChange($event)" class="filter-select">
+      @for (p of personnelOptions(); track p.id) {
+        <option [value]="p.id">{{ p.name }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="filter-group">
+    <label for="filter-device">Cihaz</label>
+    <select id="filter-device" multiple [ngModel]="selectedDevices()" (ngModelChange)="onDeviceChange($event)" class="filter-select">
+      @for (d of deviceOptions(); track d.id) {
+        <option [value]="d.id">{{ d.code }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="filter-group">
+    <label for="filter-shift">Vardiya</label>
+    <select id="filter-shift" multiple [ngModel]="selectedShifts()" (ngModelChange)="onShiftChange($event)" class="filter-select">
+      <option value="morning">Sabah</option>
+      <option value="day">Gündüz</option>
+      <option value="evening">Akşam</option>
+      <option value="night">Gece</option>
+      <option value="off">İzin</option>
+    </select>
+  </div>
+
+  <div class="filter-group">
+    <label for="filter-conflict">Durum</label>
+    <select id="filter-conflict" [ngModel]="conflictFilter()" (ngModelChange)="onConflictChange($event)" class="filter-select-single">
+      <option value="">Tümü</option>
+      <option value="conflict">Sadece Çakışmalı</option>
+      <option value="clean">Sadece Temiz</option>
+    </select>
+  </div>
+
+  @if (hasActiveFilters()) {
+    <button class="clear-btn" (click)="clearAll()" aria-label="Tüm filtreleri temizle">Temizle</button>
+  }
+</div>

@@ -1,12 +1,27 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
+import { resolveComponentResources } from '../../../../../../../node_modules/@angular/core/fesm2022/_debug_node-chunk.mjs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { of } from 'rxjs';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 import { GenerateDialogComponent } from '../generate-dialog.component';
 import { ScheduleStore } from '../../../store/schedule.store';
 import { ScheduleCommandService } from '../../../services/schedule-command.service';
 import { ScheduleService } from '../../../../../services/schedule.service';
 import { RbacService } from '../../../../../services/rbac.service';
+
+function collectFiles(dir: string, map: Map<string, string>): void {
+  for (const entry of readdirSync(dir)) {
+    const p = resolve(dir, entry);
+    if (statSync(p).isDirectory()) {
+      collectFiles(p, map);
+    } else {
+      map.set(entry, p);
+    }
+  }
+}
 
 const VALIDATION = {
   hardViolations: { total: 2 },
@@ -58,6 +73,26 @@ type Harness = Awaited<ReturnType<typeof build>>;
 
 describe('GenerateDialogComponent — real generation flow (P1-A2)', () => {
   let h: Harness;
+
+  beforeAll(async () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const srcDir = resolve(here, '..', '..', '..', '..', '..');
+    const byName = new Map<string, string>();
+    collectFiles(srcDir, byName);
+    try {
+      (GenerateDialogComponent as unknown as { ɵcmp?: unknown }).ɵcmp;
+    } catch {
+      /* expected: resources not yet resolved on first def access */
+    }
+    await resolveComponentResources((url: string) => {
+      const filename = url.split('/').pop() ?? url;
+      const target = byName.get(filename);
+      if (!target) {
+        throw new Error(`GenerateDialog spec: cannot locate resource file for '${url}' under ${srcDir}`);
+      }
+      return Promise.resolve(readFileSync(target, 'utf8'));
+    });
+  });
 
   beforeEach(async () => {
     h = await build();

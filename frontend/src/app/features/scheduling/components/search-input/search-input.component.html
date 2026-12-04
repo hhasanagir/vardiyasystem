@@ -1,0 +1,15 @@
+<div class="search-wrapper" role="search" aria-label="Personel veya cihaz ara">
+  <span class="search-icon" aria-hidden="true">&#128269;</span>
+  <input
+    type="search"
+    class="search-input"
+    placeholder="Personel veya cihaz ara..."
+    [ngModel]="searchTerm()"
+    (ngModelChange)="onInput($event)"
+    aria-label="Personel veya cihaz adi ile ara"
+    autocomplete="off"
+  />
+  @if (searchTerm()) {
+    <button class="clear-btn" (click)="clear()" aria-label="Aramayi temizle">&times;</button>
+  }
+</div>

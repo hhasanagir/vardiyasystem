@@ -1,0 +1,27 @@
+<div class="conflict-view">
+  @if (conflicts().length > 0) {
+    <div class="conflict-summary">
+      <span class="summary-count error">{{ hardCount() }} Ciddi</span>
+      <span class="summary-count warn">{{ softCount() }} Uyari</span>
+    </div>
+    <div class="conflict-list">
+      @for (c of conflicts(); track c.id) {
+        <div class="conflict-card" [class.hard]="isHard(c.severity)" [class.soft]="!isHard(c.severity)">
+          <div class="card-header">
+            <span class="card-severity" [class]="'sev-' + getSeverityClass(c.severity)">{{ getSeverityLabel(c.severity) }}</span>
+            <span class="card-rule">{{ getCodeLabel(c.code) }}</span>
+          </div>
+          <div class="card-message">{{ c.message }}</div>
+          @if (c.context.personnelId) {
+            <div class="card-context">Personel: {{ c.context.personnelName ?? c.context.personnelId }}</div>
+          }
+          @if (c.context.date) {
+            <div class="card-context">Tarih: {{ c.context.date }}</div>
+          }
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="empty-view">Cakisma bulunmuyor.</div>
+  }
+</div>

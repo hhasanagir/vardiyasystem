@@ -1,0 +1,66 @@
+<div class="compare-panel">
+  <div class="compare-header">
+    <h4>Sürüm Karşılaştırması</h4>
+    <div class="compare-selectors">
+      <select [ngModel]="fromVersion()" (ngModelChange)="fromVersion.set($event)">
+        @for (v of availableVersions(); track v) {
+          <option [value]="v">v{{ v }}</option>
+        }
+      </select>
+      <span class="arrow">→</span>
+      <select [ngModel]="toVersion()" (ngModelChange)="toVersion.set($event)">
+        @for (v of availableVersions(); track v) {
+          <option [value]="v">v{{ v }}</option>
+        }
+      </select>
+      <button class="btn-compare" (click)="onCompare()" [disabled]="loading()">Karşılaştır</button>
+    </div>
+  </div>
+  @if (loading()) {
+    <div class="compare-loading">Yükleniyor...</div>
+  } @else if (diff()) {
+    <div class="compare-body">
+      <div class="diff-summary">
+        <span class="diff-stat added">+{{ diff()!.added.length }} eklendi</span>
+        <span class="diff-stat removed">-{{ diff()!.removed.length }} kaldırıldı</span>
+        <span class="diff-stat changed">~{{ diff()!.modified.length }} değiştirildi</span>
+      </div>
+      @if (diff()!.modified.length > 0) {
+        <div class="diff-section">
+          <h5>Değişiklikler</h5>
+          @for (item of diff()!.modified; track item.assignmentId) {
+            <div class="diff-item changed">
+              <span class="diff-label">{{ item.personnelName }}</span>
+              <span class="diff-detail">{{ item.date }}</span>
+              <span class="diff-change">{{ item.field }}: {{ item.oldValue }} → {{ item.newValue }}</span>
+            </div>
+          }
+        </div>
+      }
+      @if (diff()!.added.length > 0) {
+        <div class="diff-section">
+          <h5>Eklenen Atamalar</h5>
+          @for (item of diff()!.added; track item.id) {
+            <div class="diff-item added">
+              <span class="diff-label">{{ item.personnelName }}</span>
+              <span class="diff-detail">{{ item.date }} {{ item.shiftType }}</span>
+            </div>
+          }
+        </div>
+      }
+      @if (diff()!.removed.length > 0) {
+        <div class="diff-section">
+          <h5>Kaldırılan Atamalar</h5>
+          @for (item of diff()!.removed; track item.id) {
+            <div class="diff-item removed">
+              <span class="diff-label">{{ item.personnelName }}</span>
+              <span class="diff-detail">{{ item.date }} {{ item.shiftType }}</span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="compare-empty">Karşılaştırmak için iki sürüm seçin.</div>
+  }
+</div>

@@ -1,0 +1,25 @@
+<div class="mobile-day-view">
+  <div class="day-nav">
+    <button class="nav-btn" (click)="prevDay()" [disabled]="currentIdx() <= 0" aria-label="Onceki gun">&#8249;</button>
+    <span class="day-title">{{ currentDay()?.label }} {{ currentDay()?.dayOfMonth }}</span>
+    <button class="nav-btn" (click)="nextDay()" [disabled]="currentIdx() >= days().length - 1" aria-label="Sonraki gun">&#8250;</button>
+  </div>
+  <div class="day-assignments">
+    @for (a of currentDayAssignments(); track a.id) {
+      <div class="assignment-card" [style.border-left-color]="getColor(a.shiftType)">
+        <div class="card-header">
+          <span class="card-name">{{ a.personnelName }}</span>
+          <span class="card-shift" [style.background]="getColor(a.shiftType)">{{ getLabel(a.shiftType) }}</span>
+        </div>
+        @if (a.deviceCode) {
+          <div class="card-detail">{{ a.deviceCode }}</div>
+        }
+        @if (a.startTime && a.endTime) {
+          <div class="card-time">{{ a.startTime }} - {{ a.endTime }}</div>
+        }
+      </div>
+    } @empty {
+      <div class="empty-day">Bu gun icin atama bulunmuyor.</div>
+    }
+  </div>
+</div>
