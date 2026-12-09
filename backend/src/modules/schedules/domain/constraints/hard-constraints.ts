@@ -419,7 +419,17 @@ export class WeeklyHoursLimitConstraint implements HardConstraint {
       ctx.assignment.personnelId,
       AssignmentDate.create(weekStart),
     );
-    const actualHours = priorHours + ctx.assignment.durationHours;
+    // Schedule-wide validation evaluates every persisted row against the FULL
+    // collection, which already contains the row under evaluation. Adding its
+    // duration again double-counts it (a legal 36h week is reported as 48h).
+    // Mirror NoOverlappingAssignmentsConstraint: when the current row is
+    // already counted, `priorHours` is the week's real total.
+    const currentAlreadyCounted = ctx.existingAssignments.all.some(
+      a => a.id === ctx.assignment.id,
+    );
+    const actualHours = currentAlreadyCounted
+      ? priorHours
+      : priorHours + ctx.assignment.durationHours;
     if (actualHours <= person.maxWeeklyHours) return result([]);
 
     return result([

@@ -41,6 +41,7 @@ function assignment(params: {
   shiftType: string;
   startTime?: string;
   endTime?: string;
+  id?: string;
 }): Assignment {
   return Assignment.create({
     scheduleId: 's-1',
@@ -50,6 +51,7 @@ function assignment(params: {
     shiftType: params.shiftType,
     startTime: params.startTime ?? '08:00',
     endTime: params.endTime ?? '16:00',
+    id: params.id,
   });
 }
 
@@ -137,6 +139,32 @@ describe('P2-11 — weekly hard cap in the DDD engine', () => {
     const existing = week.map(date => assignment({ date, shiftType: 'day' }));
     expect(validate(assignment({ date: '2026-11-21', shiftType: 'day' }), existing, new Set(), 0).violations
       .filter(v => v.rule === 'MAX_WORK_EXCEEDED')).toEqual([]);
+  });
+
+  // Regression — schedule-wide validation evaluates each persisted row against
+  // the FULL collection, which already contains the row under evaluation. The
+  // row must not be counted twice (a legal 3 × 12h = 36h week was reported as
+  // 36 + 12 = 48h and wrongly blocked).
+  it('does not double-count the row under evaluation when it is already in the collection', () => {
+    const dates = ['2026-11-16', '2026-11-17', '2026-11-18']; // Mon–Wed, 3 × 12h = 36h
+    const existing = dates.map((date, i) =>
+      assignment({ id: `row-${i}`, date, shiftType: 'day', startTime: '08:00', endTime: '20:00' }),
+    );
+    const current = existing[existing.length - 1];
+    const report = validate(current, existing, new Set(), 40);
+    expect(report.violations.filter(v => v.rule === 'MAX_WORK_EXCEEDED')).toEqual([]);
+  });
+
+  it('still blocks a genuinely over-cap week even when the row is already in the collection', () => {
+    const dates = ['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19']; // 4 × 12h = 48h
+    const existing = dates.map((date, i) =>
+      assignment({ id: `row-${i}`, date, shiftType: 'day', startTime: '08:00', endTime: '20:00' }),
+    );
+    const current = existing[existing.length - 1];
+    const violations = validate(current, existing, new Set(), 40)
+      .violations.filter(v => v.rule === 'MAX_WORK_EXCEEDED');
+    expect(violations).toHaveLength(1);
+    expect(violations[0].details?.actualHours).toBe(48);
   });
 });
 
