@@ -5,12 +5,14 @@ import { ScheduleAutoGeneratorService } from '../schedule-auto-generator.service
 import { ScheduleCoverageService } from '../services/schedule-coverage.service';
 
 /**
- * Phase 5C.28 — P1-1 mandatory coverage gate at the auto-apply boundary.
+ * Phase 5C.28 / PARTIAL-DRAFT — coverage gate at the auto-apply boundary.
  *
- * ScheduleAutoGeneratorService.apply() must evaluate the EXACT merged proposal
- * (persisted schedule assignments + the pending batch) through the single
- * authoritative ScheduleCoverageService and reject the entire apply when
- * mandatory under-coverage remains, BEFORE any row reaches createMany().
+ * ScheduleAutoGeneratorService.apply() still evaluates the EXACT merged proposal
+ * (persisted assignments + the pending batch) through the single authoritative
+ * ScheduleCoverageService. Default behaviour: a partial DRAFT is persisted with
+ * only the fillable assignments and the shortfall is returned; finalization
+ * (validate/publish) keeps enforcing full coverage. `requireFullCoverage: true`
+ * restores the old all-or-nothing 409 gate.
  */
 
 const BASE_SCHEDULE = {
@@ -121,7 +123,7 @@ describe('Phase 5C.28 — P1-1 auto-apply mandatory coverage gate', () => {
     );
   });
 
-  it('TEST A — mandatory under-coverage rejects the whole apply (409, canOverride=false) BEFORE createMany', async () => {
+  it('TEST A — default (partial) apply persists fillable rows and reports the shortfall instead of throwing', async () => {
     mockCoverage.evaluateScheduleCoverage.mockResolvedValue(
       coverageResult({
         underCoverage: [underLine()],
@@ -132,7 +134,36 @@ describe('Phase 5C.28 — P1-1 auto-apply mandatory coverage gate', () => {
       }),
     );
 
-    const err = await service.apply(dto as any, actor.id, actor).catch(e => e);
+    const result = await service.apply(dto as any, actor.id, actor);
+
+    expect(result).toMatchObject({
+      created: 1,
+      skipped: 0,
+      partial: true,
+      coverage: { requiredSlots: 1, assignedSlots: 0, underCoveredSlots: 1 },
+    });
+    expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(txCreateMany).toHaveBeenCalledTimes(1);
+    // PARTIAL-DRAFT — generated rows are provenance-tagged and unconfirmed.
+    expect(txCreateMany).toHaveBeenCalledWith({
+      data: [expect.objectContaining({ source: 'auto_generated', isConfirmed: false })],
+    });
+  });
+
+  it('TEST A-full — requireFullCoverage restores the all-or-nothing 409 gate BEFORE createMany', async () => {
+    mockCoverage.evaluateScheduleCoverage.mockResolvedValue(
+      coverageResult({
+        underCoverage: [underLine()],
+        requiredSlots: 1,
+        assignedSlots: 0,
+        coveragePercent: 0,
+        allCovered: false,
+      }),
+    );
+
+    const err = await service
+      .apply({ ...dto, requireFullCoverage: true } as any, actor.id, actor)
+      .catch(e => e);
 
     expect(err).toBeInstanceOf(ConflictException);
     expect(err.getStatus()).toBe(409);
@@ -162,7 +193,7 @@ describe('Phase 5C.28 — P1-1 auto-apply mandatory coverage gate', () => {
 
     const result = await service.apply(dto as any, actor.id, actor);
 
-    expect(result).toMatchObject({ created: 1, skipped: 0 });
+    expect(result).toMatchObject({ created: 1, skipped: 0, partial: false });
     expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
     expect(txCreateMany).toHaveBeenCalledTimes(1);
     // P3-09 — the authoritative coverage result is captured in provenance.
@@ -196,9 +227,9 @@ describe('Phase 5C.28 — P1-1 auto-apply mandatory coverage gate', () => {
     expect(txCreateMany).toHaveBeenCalledTimes(1);
   });
 
-  it('TEST D — personnel unavailable dates keep ineligible staff from satisfying coverage', async () => {
+  it('TEST D — personnel unavailable dates keep ineligible staff from satisfying coverage (full-coverage mode still rejects)', async () => {
     // A blocked/absent candidate cannot fill the slot => the merged proposal is
-    // still under-covered; the gate must reject and persist nothing.
+    // still under-covered; requireFullCoverage must reject and persist nothing.
     mockCoverage.evaluateScheduleCoverage.mockResolvedValue(
       coverageResult({
         underCoverage: [underLine()],
@@ -209,7 +240,9 @@ describe('Phase 5C.28 — P1-1 auto-apply mandatory coverage gate', () => {
       }),
     );
 
-    const err = await service.apply(dto as any, actor.id, actor).catch(e => e);
+    const err = await service
+      .apply({ ...dto, requireFullCoverage: true } as any, actor.id, actor)
+      .catch(e => e);
 
     expect(err).toBeInstanceOf(ConflictException);
     expect(mockPrisma.$transaction).not.toHaveBeenCalled();

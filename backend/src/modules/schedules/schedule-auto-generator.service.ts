@@ -544,6 +544,7 @@ export class ScheduleAutoGeneratorService {
         coveragePercent: coverageResult.coveragePercent,
         underCoveredSlots: coverageResult.underCoverage.length,
         uncoveredDates: coverageResult.uncoveredDates,
+        partial: coverageResult.underCoverage.length > 0,
       };
     }
 
@@ -669,13 +670,19 @@ export class ScheduleAutoGeneratorService {
       startTime: a.startTime,
       endTime: a.endTime,
       personnelType: a.personnelType,
+      // PARTIAL-DRAFT — generated rows carry provenance and stay unconfirmed.
+      // A schedule is only finalized by validate/publish, never by auto-apply.
+      source: 'auto_generated',
+      isConfirmed: false,
     }));
 
-    // PHASE 5C.28 P1-1 — mandatory minimum coverage is a HARD gate on the exact
-    // final proposal (persisted assignments + this batch). Evaluate the merged
-    // set through the single authoritative ScheduleCoverageService before any
-    // row is written; under-coverage rejects the ENTIRE apply (409, canOverride
-    // false) so an unresolved schedule is never persisted via auto-apply.
+    // PHASE 5C.28 / PARTIAL-DRAFT — coverage is still evaluated on the EXACT
+    // merged proposal (persisted assignments + this batch) through the single
+    // authoritative ScheduleCoverageService. By default the shortfall does NOT
+    // block a DRAFT write: only fillable assignments are persisted and the gap
+    // is returned for the UI. Finalization (validate/publish) keeps enforcing
+    // full coverage elsewhere. Callers that explicitly need a complete staffed
+    // plan set `requireFullCoverage: true` to restore the old 409 gate.
     let coverageSummary:
       | {
           requiredSlots: number;
@@ -706,12 +713,12 @@ export class ScheduleAutoGeneratorService {
         uncoveredDates: coverage.uncoveredDates,
       };
 
-      if (coverage.underCoverage.length > 0) {
+      if (dto.requireFullCoverage && coverage.underCoverage.length > 0) {
         const example = coverage.underCoverage[0];
         throw new ConflictException({
           statusCode: 409,
           message:
-            `Otomatik atama reddedildi: ${coverage.underCoverage.length} vardiya kadrosu minimum personel sayısını karşılamıyor ` +
+            `Otomatik atama reddedildi (tam kadro istendi): ${coverage.underCoverage.length} vardiya kadrosu minimum personel sayısını karşılamıyor ` +
             `(gerekli ${coverage.requiredSlots}, karşılanan ${coverage.assignedSlots}; ör. ${example.deviceName} ${example.date} ${example.shiftType} ${example.personnelType} → gerekli ${example.required}, atanmış ${example.assigned}). ` +
             `Eksik kadroları doldurup tekrar deneyin.`,
           canOverride: false,
@@ -821,7 +828,19 @@ export class ScheduleAutoGeneratorService {
       created = toCreate.length;
     }
 
-    return { created, skipped, message: `${created} vardiya oluşturuldu, ${skipped} atlandı (çakışma)` };
+    const partial = Boolean(coverageSummary && coverageSummary.underCoveredSlots > 0);
+    const coverageText = coverageSummary
+      ? ` Eksik kadro: ${coverageSummary.underCoveredSlots}/${coverageSummary.requiredSlots} slot boş (doluluk %${coverageSummary.coveragePercent}). Onay/yayın için kadro tamamlanmalı.`
+      : '';
+    return {
+      created,
+      skipped,
+      partial,
+      coverage: coverageSummary,
+      message: partial
+        ? `${created} vardiya taslağa kaydedildi, ${skipped} atlandı (çakışma).${coverageText}`
+        : `${created} vardiya oluşturuldu, ${skipped} atlandı (çakışma)`,
+    };
   }
 
   private async loadPersonnel(unitId: string): Promise<PersonnelInfo[]> {

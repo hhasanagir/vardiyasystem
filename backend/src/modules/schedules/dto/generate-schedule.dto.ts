@@ -76,6 +76,16 @@ export class ApplyGeneratedScheduleDto {
   @Min(0)
   expectedVersion?: number;
 
+  @ApiPropertyOptional({
+    description:
+      'When true, the apply is rejected (409) unless the merged proposal fully satisfies minimum coverage. ' +
+      'Default false: a partial draft is persisted with only the fillable assignments and the shortfall is returned.',
+    default: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  requireFullCoverage?: boolean;
+
   @ApiProperty({ description: 'Array of generated assignments' })
   @IsArray()
   assignments: Array<{
