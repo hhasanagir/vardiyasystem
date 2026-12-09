@@ -30,6 +30,11 @@
 .filter-search { grid-column: span 1; }
 @media (max-width: 1024px) { .filter-grid { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 768px) { .filter-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) {
+  .filter-grid { grid-template-columns: 1fr; }
+  .filter-group input,
+  .filter-group select { width: 100%; min-width: 0; }
+}
 
 .table-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--border-subtle); margin-bottom: 12px; }
 .table-count { font-size: 13px; color: var(--text-muted); }
