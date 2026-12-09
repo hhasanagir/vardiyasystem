@@ -1,6 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { Prisma, RbacRoleName } from '@prisma/client';
 import { PrismaService } from '../../../prisma.service';
-import { RbacRolesSeed, RbacPermissionsSeed, RbacRolePermissionSeed } from './rbac-seed.data';
+import {
+  RbacRolesSeed,
+  RbacPermissionsSeed,
+  RbacRolePermissionSeed,
+} from './rbac-seed.data';
 
 @Injectable()
 export class RbacSeedService {
@@ -8,82 +13,108 @@ export class RbacSeedService {
 
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Idempotently reconciles the committed RBAC seed with the database.
+   *
+   * The previous implementation returned early as soon as any role existed,
+   * so new role-permission grants added to `rbac-seed.data.ts` never reached
+   * already-seeded databases. This version is additive: it ensures every
+   * seeded role and permission exists and inserts any missing role-permission
+   * links. It never deletes roles, permissions or grants, and it never touches
+   * organisation-specific roles that are not part of the committed seed.
+   */
   async seed() {
     try {
-      const existingRoles = await this.prisma.role.count();
-      if (existingRoles > 0) {
-        this.logger.log('RBAC data already seeded, skipping.');
-        return;
-      }
+      await this.prisma.role.count();
     } catch {
       this.logger.warn('RBAC tables not available yet, skipping seed');
       return;
     }
 
-    this.logger.log('Seeding RBAC roles and permissions...');
-    const roles = await this.prisma.$transaction(async (tx: any) => {
-      const createdRoles: Record<string, string> = {};
-      for (const roleData of RbacRolesSeed) {
-        const role = await tx.role.create({
-          data: {
-            name: roleData.name as any,
-            label: roleData.label,
-            description: roleData.description,
-            level: roleData.level,
-            isSystem: roleData.isSystem,
-          },
-        });
-        createdRoles[roleData.name] = role.id;
-      }
+    this.logger.log('Reconciling RBAC roles, permissions and grants...');
+    let addedRolePermissions = 0;
 
-      for (const roleData of RbacRolesSeed) {
-        if (roleData.parentName && createdRoles[roleData.parentName]) {
-          await tx.role.update({
-            where: { id: createdRoles[roleData.name] },
-            data: { parentId: createdRoles[roleData.parentName] },
+    const roleIds = await this.prisma.$transaction(
+      async (tx: Prisma.TransactionClient) => {
+        const resolvedRoles: Record<string, string> = {};
+
+        for (const roleData of RbacRolesSeed) {
+          const role = await tx.role.upsert({
+            where: { name: roleData.name as RbacRoleName },
+            create: {
+              name: roleData.name as RbacRoleName,
+              label: roleData.label,
+              description: roleData.description,
+              level: roleData.level,
+              isSystem: roleData.isSystem,
+            },
+            update: {
+              label: roleData.label,
+              description: roleData.description,
+              level: roleData.level,
+            },
           });
+          resolvedRoles[roleData.name] = role.id;
         }
-      }
 
-      const permissionIds: Record<string, string> = {};
-      for (const permData of RbacPermissionsSeed) {
-        const perm = await tx.permission.upsert({
-          where: { name: permData.name },
-          create: {
-            name: permData.name,
-            label: permData.label,
-            module: permData.module,
-            action: permData.action,
-          },
-          update: {
-            label: permData.label,
-            module: permData.module,
-            action: permData.action,
-          },
-        });
-        permissionIds[permData.name] = perm.id;
-      }
-
-      for (const [roleName, permNames] of Object.entries(RbacRolePermissionSeed)) {
-        const roleId = createdRoles[roleName];
-        if (!roleId) continue;
-
-        const rpData = permNames
-          .filter((pn) => permissionIds[pn])
-          .map((pn) => ({
-            roleId,
-            permissionId: permissionIds[pn],
-          }));
-
-        if (rpData.length > 0) {
-          await tx.rolePermission.createMany({ data: rpData, skipDuplicates: true });
+        for (const roleData of RbacRolesSeed) {
+          if (roleData.parentName && resolvedRoles[roleData.parentName]) {
+            await tx.role.update({
+              where: { id: resolvedRoles[roleData.name] },
+              data: { parentId: resolvedRoles[roleData.parentName] },
+            });
+          }
         }
-      }
 
-      return createdRoles;
-    }, { timeout: 60000 });
+        const permissionIds: Record<string, string> = {};
+        for (const permData of RbacPermissionsSeed) {
+          const perm = await tx.permission.upsert({
+            where: { name: permData.name },
+            create: {
+              name: permData.name,
+              label: permData.label,
+              module: permData.module,
+              action: permData.action,
+            },
+            update: {
+              label: permData.label,
+              module: permData.module,
+              action: permData.action,
+            },
+          });
+          permissionIds[permData.name] = perm.id;
+        }
 
-    this.logger.log(`Seeded ${Object.keys(roles).length} roles with ${RbacPermissionsSeed.length} permissions`);
+        for (const [roleName, permNames] of Object.entries(
+          RbacRolePermissionSeed,
+        )) {
+          const roleId = resolvedRoles[roleName];
+          if (!roleId) continue;
+
+          const rpData = permNames
+            .filter((pn) => permissionIds[pn])
+            .map((pn) => ({
+              roleId,
+              permissionId: permissionIds[pn],
+            }));
+
+          if (rpData.length > 0) {
+            const result = await tx.rolePermission.createMany({
+              data: rpData,
+              skipDuplicates: true,
+            });
+            addedRolePermissions += result.count;
+          }
+        }
+
+        return resolvedRoles;
+      },
+      { timeout: 60000 },
+    );
+
+    this.logger.log(
+      `Reconciled ${Object.keys(roleIds).length} roles and ${RbacPermissionsSeed.length} permissions; added ${addedRolePermissions} role-permission grant(s)`,
+    );
 
     await this.computeRolePaths();
   }
@@ -105,8 +136,10 @@ export class RbacSeedService {
          WHERE roles.id = role_tree.id AND roles.path IS NULL`,
       );
       this.logger.log('Computed ltree paths for roles');
-    } catch (err) {
-      this.logger.warn('Failed to compute role paths (ltree may not be available)');
+    } catch {
+      this.logger.warn(
+        'Failed to compute role paths (ltree may not be available)',
+      );
     }
   }
 }
