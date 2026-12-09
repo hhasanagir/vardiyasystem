@@ -10,7 +10,9 @@ function readSource(relativePath: string): string {
   const fs = require('fs') as typeof import('fs');
   const path = require('path') as typeof import('path');
   const resolved = path.resolve(__dirname, relativePath);
-  return fs.readFileSync(resolved, 'utf-8');
+  // Assertions below match against LF. Normalise CRLF so the suite behaves the
+  // same on Windows checkouts as it does on the LF checkout used in CI.
+  return fs.readFileSync(resolved, 'utf-8').replace(/\r\n/g, '\n');
 }
 
 const makePrisma = (scheduleResult: unknown = null, unitResult: unknown = null) => ({
