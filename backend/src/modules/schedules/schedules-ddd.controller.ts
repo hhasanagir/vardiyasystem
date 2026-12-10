@@ -17,6 +17,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { ScheduleApplicationService } from './schedule-application.service';
 import { ScheduleValidationService } from './schedule-validation.service';
+import { ScheduleCapacityService } from './services/schedule-capacity.service';
 import { PrismaScheduleRepository } from './infrastructure/prisma-schedule.repository';
 import { ScheduleJobQueueService } from './job-queue/schedule-job-queue.service';
 import { ScheduleJobStatusService } from './job-queue/schedule-job-status.service';
@@ -58,6 +59,7 @@ export class SchedulesDDDController {
   constructor(
     private readonly appService: ScheduleApplicationService,
     private readonly validationService: ScheduleValidationService,
+    private readonly capacityService: ScheduleCapacityService,
     private readonly scheduleRepo: PrismaScheduleRepository,
     private readonly jobQueue: ScheduleJobQueueService,
     private readonly jobStatus: ScheduleJobStatusService,
@@ -408,6 +410,15 @@ export class SchedulesDDDController {
     @Param('version') version: string,
   ) {
     return this.scheduleRepo.getVersionSnapshot(id, parseInt(version, 10));
+  }
+
+@Get(':id/capacity')
+  @Roles(MinRole.VIEWER)
+  @Permissions('schedule.read')
+  @UnitScope({ entityType: 'schedule', idParam: 'id' })
+  @ApiOperation({ summary: 'Get read-only capacity / coverage breakdown for a schedule' })
+  async getCapacity(@Param('id') id: string) {
+    return this.capacityService.getCapacityReport(id);
   }
 
 @Post(':id/validate')
