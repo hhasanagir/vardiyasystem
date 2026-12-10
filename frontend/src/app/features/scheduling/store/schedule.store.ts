@@ -323,6 +323,9 @@ export class ScheduleStore {
       publishing: false,
       connectionState: 'connecting',
       versionConflict: { active: false, localVersion: 0, serverVersion: 0, scheduleId: '' },
+      capacity: null,
+      capacityLoading: false,
+      capacityError: null,
     });
   }
 }
