@@ -1,7 +1,8 @@
 # VardiyaOS — Profesyonel Akıllı Vardiya Planlama: Analiz ve Teknik Yol Haritası
 
-> Durum: **Analiz tamamlandı — uygulama için onay bekleniyor.**
-> Bu doküman hiçbir kod veya veri değişikliği içermez; yalnızca mevcut mimarinin analizi ve önerilen aşamalı planı sunar.
+> Durum: **Faz 1–4 uygulandı; Faz 5–6 için onay bekleniyor.**
+> Bu doküman mevcut mimarinin analizini, uygulanan aşamaların kapsamını ve kalan adımları sunar.
+> Hiçbir gerçek personel/kadro verisi otomatik değiştirilmez; sahte veri üretilmez.
 
 ---
 
@@ -96,7 +97,7 @@ Kabul kriteri: kısmi plan taslak olarak yazılır; coverage özeti döner; `val
 
 - `ScheduleCapacityService` (`services/schedule-capacity.service.ts`), yetkili `ScheduleCoverageService`/`CoverageEngine` sonucunu **yeniden kullanır** (semantik değişmez) ve üzerine raporlama ekler:
   - `tiers[]`: katman (teknisyen/yardımcı/süpervizör) bazında `personnelCount`, `requiredSlots`, `filledSlots`, `emptySlots`, `coveragePercent`, nominal `capacityHours`, `assignedHours`, `assignedShifts`, `utilizationPercent`.
-  - `personnel[]`: kişi başı aylık vardiya/saat + `hasCompetencyData`.
+  - `personnel[]`: kişi başı aylık vardiya/saat + `hasCompetencyData`; ayrıca Faz 4 düzenleyicisi için ham `skills`, `deviceSkills` ve iyimser kilitleme `version` alanları.
   - `competency`: cihaz `requiredSkills` vs gerçekten yetkin personel (sahte/otomatik yetkinlik yok).
   - `totals`: gerekli/dolu/boş slot, coverage %, kapasite/atanan saat.
 - Yeni salt-okunur uç: `GET /schedules-ddd/:id/capacity` (VIEWER+, `schedule.read`, `@UnitScope` schedule/id). Legacy controller'a **eklenmedi** (DDD Workspace hedef yüzey; legacy constructor/test churn'ünden kaçınıldı).
@@ -104,14 +105,24 @@ Kabul kriteri: kısmi plan taslak olarak yazılır; coverage özeti döner; `val
 - Test: `faz2-capacity-report.spec.ts` (yetersiz kapasite senaryosu dahil) + `faz2-capacity-route.spec.ts` (yetki/kapsam, salt-okunur).
 
 ### Faz 3 — Frontend: Profesyonel çizelge ekranı
-**Önce karar gerekir:** Hangi yüzey konsolide edilecek? (bkz. Bölüm 5, Karar 1)
+**Durum: ✅ ilk kapsam uygulandı (DDD Workspace üzerine kapasite/KPI paneli).**
 
-Önerilen (DDD Workspace üzerine): grid düzenleme + drag-drop + quick-assign + aylık atama; sabit sol personel; teknisyen/yardımcı ayrık görünüm; cihaz + birim filtreleri; renk kodlu gün/vardiya; boş slot ve izin overlay; kişi başı saat/vardiya sayacı; üst KPI paneli (toplam ihtiyaç/dolu/boş/teknisyen-asistan kapasitesi/saat dağılımı/ihlal/tamamlanma%); tek-adım undo + versiyonlama.
+- Yeni `Kapasite` sekmesi (`app-capacity-panel`) doğrudan Faz 2'nin tek kaynaklı `GET /schedules-ddd/:id/capacity` ucunu tüketir; istemcide coverage/kapasite hesabı **yapılmaz**.
+- Gösterilenler: kapsama %, gerekli/dolu/boş slot, personel sayısı, atanan/kapasite saat; katman bazında kadro/gerekli/dolu/boş/kapsama/doluluk; yetkinlik açığı (cihaz talebi vs gerçek sahip); kişi başı aylık vardiya/saat ve "yetkinlik var/yok" durumu.
+- Rapor, plan kimliği ve sürüm değiştiğinde (generate/validate/düzenleme) effect ile otomatik yenilenir; istek sırası sayaçla korunur.
+- Saf sunum yardımcıları (`capacity-view.mapper.ts`) ayrı test edilir (8 test).
+
+**Kalan (ayrı PR/onay):** grid düzenleme + drag-drop + quick-assign + aylık atama, sabit sol personel, cihaz/birim filtreleri, boş slot ve izin overlay, tek-adım undo. Bunlar coverage motorunu değiştirmeden taşınacaktır.
 
 ### Faz 4 — Personel yetkinlik yönetimi
-- Personel ekle/düzenle: birim/cihaz yetkinliği, sertifika, uygun vardiyalar, kısıtlar, aktif/pasif.
-- **Sahte/otomatik yetkinlik atanmaz;** eksikse "yetkinlik yok" olarak görünür ve atamayı engeller.
-- Yetkinlik verisi motorun gerçek atama kriteri olarak kullanılır.
+**Durum: ✅ ilk kapsam uygulandı (manuel, denetimli).**
+
+- Kapasite panelindeki her yetkinlik satırından `Düzenle` (yalnızca `personnel.update` izniyle) bir diyalog açılır.
+- Diyalog gerçek mevcut durumu önceden işaretler; kullanıcı kişileri açıkça işaretler. **Hiçbir kişi otomatik atanmaz**; yalnızca durumu gerçekten değişen kişiler için PUT üretilir (`competency-diff.ts`, 7 test).
+- Yazma, mevcut ve denetlenen `PUT /personnel/:id` üzerinden yapılır; yalnızca `skills`, `deviceSkills`, `version` gönderilir (iyimser kilit). Birim/rol gibi başka alanlar bu akıştan değişmez.
+- Kayıt sonrası kapasite raporu yenilenir; sahte/otomatik yetkinlik yok ilkesi korunur.
+
+**Bilinen sınır (ayrı iş):** Coverage motoru `Personnel.skills`/`deviceSkills` (string dizileri) okur; `/app/skills` matrisi ise ayrı `PersonnelSkill` tablosunu yönetir. Bu iki model henüz birleştirilmedi. Faz 4 düzenleyicisi **coverage'ın gerçekten okuduğu** alanları yazar; matris ile çift model tutarsızlığı ayrı ve riskli bir birleştirme işi olarak bırakılmıştır.
 
 ### Faz 5 — UX / akış
 - Süpervizör için az adım; net hata/sonuç; kaydedilmemiş değişiklik göstergesi; güvenli taslak/otomatik kaydetme değerlendirmesi; masaüstü öncelikli, mobil korunur.
@@ -165,4 +176,6 @@ Kabul kriteri: kısmi plan taslak olarak yazılır; coverage özeti döner; `val
 
 ## 7. Onay
 
-Uygulamaya Faz 1'den başlanması için onay bekleniyor. Faz 1 = yalnızca backend kısmi taslak apply + coverage özeti (küçük, testli PR). Personel/kadro verisi değiştirilmez.
+Faz 1–4 ayrı PR'lar halinde tamamlandı. Faz 5 (UX/akış sertleştirme) ve Faz 6 (test & güvenlik) için onay bekleniyor.
+
+Değişmeyen ilkeler: coverage kapısı finalizasyonda (validate/publish) korunur; eksik kadro/yetkinlik **görünür boşluk** olarak raporlanır; hiçbir gerçek personel/kadro verisi otomatik değiştirilmez; sahte/otomatik yetkinlik atanmaz.

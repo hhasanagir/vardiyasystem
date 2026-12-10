@@ -1,0 +1,72 @@
+<div class="dialog-overlay" (click)="cancel()">
+  <div class="dialog" (click)="$event.stopPropagation()">
+    <div class="dialog-header">
+      <div class="dialog-title">
+        <h3>Yetkinlik Ata — {{ skill() }}</h3>
+        <span class="dialog-sub">
+          {{ selectedCount() }} kişi seçili · {{ requiredByDeviceCount() }} cihaz bu yetkinliği gerektiriyor
+        </span>
+      </div>
+      <button type="button" class="close-btn" (click)="cancel()" [disabled]="saving()" aria-label="Kapat">
+        &times;
+      </button>
+    </div>
+
+    <div class="dialog-body">
+      <div class="info-banner">
+        Bu ekran yalnızca <strong>manuel</strong> yetkinlik ataması yapar. Hiçbir kişi otomatik
+        atanmaz; kaydettiğiniz kişiler denetim kaydına işlenir.
+      </div>
+
+      <div class="search-row">
+        <input
+          type="search"
+          class="search-input"
+          placeholder="İsme göre ara…"
+          [ngModel]="search()"
+          (ngModelChange)="onSearch($event)"
+          [disabled]="saving()"
+          aria-label="Personel ara"
+        />
+      </div>
+
+      @if (filteredPeople().length === 0) {
+        <div class="empty-state">Eşleşen personel yok.</div>
+      } @else {
+        <ul class="person-list">
+          @for (p of filteredPeople(); track p.personnelId) {
+            <li class="person-row" [class.selected]="isSelected(p.personnelId)">
+              <label class="person-label">
+                <input
+                  type="checkbox"
+                  [checked]="isSelected(p.personnelId)"
+                  (change)="toggle(p.personnelId, $any($event.target).checked)"
+                  [disabled]="saving()"
+                />
+                <span class="avatar">{{ initials(p.name) }}</span>
+                <span class="person-meta">
+                  <span class="person-name">{{ p.name }}</span>
+                  <span class="person-tier">{{ tierLabel(p.personnelType) }}</span>
+                </span>
+              </label>
+              <span class="current-flag" [class.held]="isSelected(p.personnelId)">
+                {{ isSelected(p.personnelId) ? 'Sahip' : 'Atanmaz' }}
+              </span>
+            </li>
+          }
+        </ul>
+      }
+
+      @if (saveError()) {
+        <div class="error-banner">{{ saveError() }}</div>
+      }
+    </div>
+
+    <div class="dialog-footer">
+      <button type="button" class="btn-secondary" (click)="cancel()" [disabled]="saving()">İptal</button>
+      <button type="button" class="btn-primary" (click)="save()" [disabled]="saving()">
+        {{ saving() ? 'Kaydediliyor…' : 'Kaydet' }}
+      </button>
+    </div>
+  </div>
+</div>

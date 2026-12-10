@@ -29,6 +29,12 @@ export interface CapacityPersonReport {
   assignedShifts: number;
   assignedHours: number;
   hasCompetencyData: boolean;
+  /** Raw `skills` on record (authoritative coverage field). Never inferred. */
+  skills: string[];
+  /** Raw `deviceSkills` on record (authoritative coverage field). Never inferred. */
+  deviceSkills: string[];
+  /** Optimistic-lock version for the competency editor. */
+  version: number;
 }
 
 export interface CapacityCompetencyReport {
