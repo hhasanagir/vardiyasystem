@@ -33,6 +33,10 @@
       <button type="button" class="cap-retry" (click)="refresh()">Raporu getir</button>
     </div>
   } @else if (report(); as r) {
+    @if (savedMessage()) {
+      <div class="cap-notice cap-notice-ok">{{ savedMessage() }}</div>
+    }
+
     <!-- KPI cards -->
     <div class="kpi-grid">
       <div class="kpi">
@@ -150,6 +154,9 @@
                 <th class="num">Cihaz</th>
                 <th class="num">Sahip</th>
                 <th class="num">Eksik</th>
+                @if (canEdit()) {
+                  <th class="actions-col"></th>
+                }
               </tr>
             </thead>
             <tbody>
@@ -167,6 +174,17 @@
                       <span class="tone-high">0</span>
                     }
                   </td>
+                  @if (canEdit()) {
+                    <td class="actions-col">
+                      <button
+                        type="button"
+                        class="cap-edit"
+                        (click)="openEditor(c.skill, c.requiredByDeviceCount)"
+                      >
+                        Düzenle
+                      </button>
+                    </td>
+                  }
                 </tr>
               }
             </tbody>
@@ -219,5 +237,15 @@
         </div>
       </details>
     </div>
+  }
+
+  @if (editing(); as e) {
+    <app-competency-editor
+      [skill]="e.skill"
+      [requiredByDeviceCount]="e.requiredByDeviceCount"
+      [people]="editablePeople()"
+      (saved)="onCompetenciesSaved($event)"
+      (closed)="closeEditor()"
+    />
   }
 </div>

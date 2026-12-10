@@ -1,8 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { catchError, of, tap } from 'rxjs';
 import { ScheduleStore } from '../../store/schedule.store';
 import { ScheduleApiService } from '../../services/schedule-api.service';
+import { RbacService } from '../../../../services/rbac.service';
+import { CompetencyEditorComponent } from './competency-editor.component';
+import type { EditablePerson } from './competency-diff';
 import {
   barWidth,
   competencyGap,
@@ -30,7 +33,7 @@ import type {
 @Component({
   selector: 'app-capacity-panel',
   standalone: true,
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, CompetencyEditorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './capacity-panel.component.html',
   styleUrl: './capacity-panel.component.scss',
@@ -38,6 +41,13 @@ import type {
 export class CapacityPanelComponent {
   private readonly store = inject(ScheduleStore);
   private readonly api = inject(ScheduleApiService);
+  private readonly rbac = inject(RbacService);
+
+  /** Manual competency editing is only offered to actors allowed to update personnel. */
+  readonly canEdit = computed(() => this.rbac.hasPermission('personnel.update'));
+
+  readonly editing = signal<{ skill: string; requiredByDeviceCount: number } | null>(null);
+  readonly savedMessage = signal<string | null>(null);
 
   readonly scheduleId = computed(() => this.store.scheduleId());
   readonly report = computed(() => this.store.capacity());
@@ -79,6 +89,29 @@ export class CapacityPanelComponent {
         }),
       )
       .subscribe();
+  }
+
+  /** People eligible for the competency editor (shape matches the real report). */
+  readonly editablePeople = computed<EditablePerson[]>(() => this.personnel());
+
+  openEditor(skill: string, requiredByDeviceCount: number): void {
+    if (!this.canEdit()) return;
+    this.savedMessage.set(null);
+    this.editing.set({ skill, requiredByDeviceCount });
+  }
+
+  closeEditor(): void {
+    this.editing.set(null);
+  }
+
+  onCompetenciesSaved(count: number): void {
+    this.editing.set(null);
+    this.savedMessage.set(
+      count > 0
+        ? `${count} personelin yetkinliği güncellendi. Rapor yenileniyor…`
+        : 'Değişiklik yok.',
+    );
+    this.refresh();
   }
 
   tierLabel = tierLabel;

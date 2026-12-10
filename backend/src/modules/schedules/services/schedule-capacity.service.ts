@@ -53,6 +53,12 @@ export interface CapacityPersonReport {
   assignedHours: number;
   /** True only when the person has at least one skill/device skill on record. */
   hasCompetencyData: boolean;
+  /** Raw `skills` on record (authoritative coverage field). Never inferred. */
+  skills: string[];
+  /** Raw `deviceSkills` on record (authoritative coverage field). Never inferred. */
+  deviceSkills: string[];
+  /** Optimistic-lock version, so the competency editor can update safely. */
+  version: number;
 }
 
 export interface CapacityCompetencyReport {
@@ -104,6 +110,7 @@ interface CapacityPersonnelRow {
   skills: string[];
   deviceSkills: string[];
   maxWeeklyHours: number;
+  version: number;
 }
 
 interface CapacityAssignmentRow {
@@ -150,6 +157,7 @@ export class ScheduleCapacityService {
             skills: true,
             deviceSkills: true,
             maxWeeklyHours: true,
+            version: true,
           },
         }),
         this.prisma.assignment.findMany({
@@ -201,6 +209,9 @@ export class ScheduleCapacityService {
         assignedHours: round1(personHours.get(p.id) ?? 0),
         hasCompetencyData:
           (p.skills?.length ?? 0) + (p.deviceSkills?.length ?? 0) > 0,
+        skills: p.skills ?? [],
+        deviceSkills: p.deviceSkills ?? [],
+        version: p.version,
       }))
       .sort(
         (a, b) =>

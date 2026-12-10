@@ -74,6 +74,7 @@ const PERSONNEL = [
     skills: ['MR_CERTIFIED'],
     deviceSkills: [],
     maxWeeklyHours: 40,
+    version: 3,
   },
   {
     id: 'p-2',
@@ -82,6 +83,7 @@ const PERSONNEL = [
     skills: [],
     deviceSkills: [],
     maxWeeklyHours: 40,
+    version: 1,
   },
   {
     id: 'p-3',
@@ -90,6 +92,7 @@ const PERSONNEL = [
     skills: [],
     deviceSkills: [],
     maxWeeklyHours: 40,
+    version: 1,
   },
 ];
 
@@ -189,6 +192,11 @@ describe('Faz 2 — ScheduleCapacityService report', () => {
     expect(ali.assignedShifts).toBe(2);
     expect(ali.assignedHours).toBe(24);
     expect(ali.hasCompetencyData).toBe(true);
+    // Faz 4 — the report exposes the raw competency fields + lock version so the
+    // editor can update exactly what coverage reads, without guessing.
+    expect(ali.skills).toEqual(['MR_CERTIFIED']);
+    expect(ali.deviceSkills).toEqual([]);
+    expect(ali.version).toBe(3);
 
     const veli = report.personnel.find((p) => p.personnelId === 'p-2')!;
     expect(veli.assignedShifts).toBe(0); // 'off' shift ignored
