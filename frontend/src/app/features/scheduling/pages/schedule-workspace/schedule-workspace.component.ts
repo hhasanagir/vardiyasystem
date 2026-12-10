@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed, OnInit, OnDestroy, ChangeDetectionStrategy, ViewChild, HostListener } from '@angular/core';
+import { Component, inject, signal, computed, effect, OnInit, OnDestroy, ChangeDetectionStrategy, ViewChild, HostListener } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil, switchMap, of, catchError, tap } from 'rxjs';
@@ -27,6 +27,7 @@ import { MobileDayViewComponent } from '../../components/mobile-day-view/mobile-
 import { PersonnelViewComponent } from '../../components/personnel-view/personnel-view.component';
 import { DeviceViewComponent } from '../../components/device-view/device-view.component';
 import { ConflictViewComponent } from '../../components/conflict-view/conflict-view.component';
+import { CapacityPanelComponent } from '../../components/capacity-panel/capacity-panel.component';
 import { canUseApprovalAction } from '../../utils/schedule-approval';
 
 @Component({
@@ -52,6 +53,7 @@ import { canUseApprovalAction } from '../../utils/schedule-approval';
     PersonnelViewComponent,
     DeviceViewComponent,
     ConflictViewComponent,
+    CapacityPanelComponent,
   ],
   templateUrl: './schedule-workspace.component.html',
   styleUrl: './schedule-workspace.component.scss',
@@ -67,6 +69,22 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
   private readonly realtime = inject(ScheduleRealtimeService);
   private readonly notification = inject(NotificationService);
   private readonly destroy$ = new Subject<void>();
+  private capacityRequestSeq = 0;
+
+  /**
+   * Faz 3 — keep the capacity report in sync with the current schedule. Every
+   * mutation bumps the schedule version, so this also refreshes the KPI panel
+   * after a validate/generate/edit without the grid needing to know about it.
+   */
+  private readonly capacitySync = effect(() => {
+    const id = this.store.scheduleId();
+    void this.store.version();
+    if (!id) {
+      this.store.clearCapacity();
+      return;
+    }
+    this.loadCapacity(id);
+  });
 
   @ViewChild('generateDialog') generateDialog!: GenerateDialogComponent;
   @ViewChild('publishDialog') publishDialog!: PublishDialogComponent;
@@ -86,6 +104,7 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
   readonly tabs = computed(() => [
     { id: 'conflicts' as ScheduleTab, label: 'Çakışmalar', badge: () => this.store.conflicts().length || null, badgeClass: () => 'badge-error' },
     { id: 'validation' as ScheduleTab, label: 'Doğrulama', badge: () => this.store.hardViolationCount() > 0 ? this.store.hardViolationCount() : null, badgeClass: () => 'badge-error' },
+    { id: 'capacity' as ScheduleTab, label: 'Kapasite', badge: () => this.store.capacity()?.totals.emptySlots || null, badgeClass: () => 'badge-warning' },
     { id: 'fairness' as ScheduleTab, label: 'Adalet', badge: () => null, badgeClass: () => '' },
     { id: 'versions' as ScheduleTab, label: 'Sürümler', badge: () => null, badgeClass: () => '' },
     { id: 'approval' as ScheduleTab, label: 'Onay', badge: () => null, badgeClass: () => '' },
@@ -166,6 +185,25 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
   onMonthChange(value: { month: number; year: number }): void {
     const unitId = this.route.snapshot.paramMap.get('unitId');
     if (unitId) this.router.navigate(['/app/schedules', unitId, value.year, value.month]);
+  }
+
+  private loadCapacity(scheduleId: string): void {
+    const seq = ++this.capacityRequestSeq;
+    this.store.setCapacityLoading(true);
+    this.api
+      .getCapacity(scheduleId)
+      .pipe(
+        catchError(() => {
+          if (seq === this.capacityRequestSeq) {
+            this.store.setCapacityError('Kapasite raporu yüklenemedi');
+          }
+          return of(null);
+        }),
+      )
+      .subscribe((report) => {
+        if (seq !== this.capacityRequestSeq || !report) return;
+        this.store.setCapacity(report);
+      });
   }
 
   private async maybeAutoValidate(): Promise<void> {

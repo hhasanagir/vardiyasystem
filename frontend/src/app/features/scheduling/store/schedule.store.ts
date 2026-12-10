@@ -1,7 +1,7 @@
 import { Injectable, signal, computed } from '@angular/core';
-import type { Schedule, ValidationResult, FairnessResult, ConflictDTO, ScheduleError } from '../models';
+import type { Schedule, ValidationResult, FairnessResult, ConflictDTO, ScheduleError, ScheduleCapacityReport } from '../models';
 
-export type ScheduleTab = 'grid' | 'conflicts' | 'validation' | 'fairness' | 'coverage' | 'versions' | 'approval';
+export type ScheduleTab = 'grid' | 'conflicts' | 'validation' | 'fairness' | 'coverage' | 'capacity' | 'versions' | 'approval';
 
 export type ConnectionState = 'connecting' | 'connected' | 'disconnected';
 
@@ -16,6 +16,9 @@ interface ScheduleState {
   schedule: Schedule | null;
   validationResult: ValidationResult | null;
   fairnessResult: FairnessResult | null;
+  capacity: ScheduleCapacityReport | null;
+  capacityLoading: boolean;
+  capacityError: string | null;
   conflicts: ConflictDTO[];
   loading: boolean;
   error: string | null;
@@ -40,6 +43,9 @@ export class ScheduleStore {
     schedule: null,
     validationResult: null,
     fairnessResult: null,
+    capacity: null,
+    capacityLoading: false,
+    capacityError: null,
     conflicts: [],
     loading: false,
     error: null,
@@ -61,6 +67,9 @@ export class ScheduleStore {
   readonly schedule = computed(() => this.state().schedule);
   readonly validationResult = computed(() => this.state().validationResult);
   readonly fairnessResult = computed(() => this.state().fairnessResult);
+  readonly capacity = computed(() => this.state().capacity);
+  readonly capacityLoading = computed(() => this.state().capacityLoading);
+  readonly capacityError = computed(() => this.state().capacityError);
   readonly conflicts = computed(() => this.state().conflicts);
   readonly loading = computed(() => this.state().loading);
   readonly error = computed(() => this.state().error);
@@ -189,6 +198,31 @@ export class ScheduleStore {
     this.state.update(s => ({ ...s, fairnessResult: result }));
   }
 
+  setCapacity(report: ScheduleCapacityReport | null): void {
+    this.state.update(s => ({
+      ...s,
+      capacity: report,
+      capacityLoading: false,
+      capacityError: report ? null : s.capacityError,
+    }));
+  }
+
+  setCapacityLoading(loading: boolean): void {
+    this.state.update(s => ({
+      ...s,
+      capacityLoading: loading,
+      capacityError: loading ? null : s.capacityError,
+    }));
+  }
+
+  setCapacityError(error: string | null): void {
+    this.state.update(s => ({ ...s, capacityError: error, capacityLoading: false }));
+  }
+
+  clearCapacity(): void {
+    this.state.update(s => ({ ...s, capacity: null, capacityLoading: false, capacityError: null }));
+  }
+
   setLoading(loading: boolean): void {
     this.state.update(s => ({ ...s, loading }));
   }
@@ -289,6 +323,9 @@ export class ScheduleStore {
       publishing: false,
       connectionState: 'connecting',
       versionConflict: { active: false, localVersion: 0, serverVersion: 0, scheduleId: '' },
+      capacity: null,
+      capacityLoading: false,
+      capacityError: null,
     });
   }
 }

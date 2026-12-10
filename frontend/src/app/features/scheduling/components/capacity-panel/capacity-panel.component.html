@@ -1,0 +1,223 @@
+<div class="capacity-panel">
+  <div class="cap-header">
+    <div class="cap-title">
+      <h4>Kapasite &amp; Kapsama</h4>
+      @if (hasReport()) {
+        <span class="cap-sub">{{ periodLabel() }} · tek kaynak rapor</span>
+      }
+    </div>
+    <button
+      type="button"
+      class="cap-refresh"
+      (click)="refresh()"
+      [disabled]="loading() || !scheduleId()"
+      title="Kapasite raporunu yenile"
+    >
+      {{ loading() ? 'Yükleniyor…' : 'Yenile' }}
+    </button>
+  </div>
+
+  @if (loading() && !hasReport()) {
+    <div class="cap-state">
+      <div class="cap-spinner"></div>
+      <span>Kapasite raporu yükleniyor…</span>
+    </div>
+  } @else if (error() && !hasReport()) {
+    <div class="cap-state cap-error">
+      <span>{{ error() }}</span>
+      <button type="button" class="cap-retry" (click)="refresh()">Tekrar dene</button>
+    </div>
+  } @else if (!hasReport()) {
+    <div class="cap-state">
+      <span>Bu plan için kapasite raporu henüz alınmadı.</span>
+      <button type="button" class="cap-retry" (click)="refresh()">Raporu getir</button>
+    </div>
+  } @else if (report(); as r) {
+    <!-- KPI cards -->
+    <div class="kpi-grid">
+      <div class="kpi">
+        <span class="kpi-label">Kapsama</span>
+        <span class="kpi-value" [class]="'tone-' + coverageTone(r.totals.coveragePercent)">
+          {{ r.totals.coveragePercent | number:'1.0-0' }}%
+        </span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Gerekli slot</span>
+        <span class="kpi-value">{{ r.totals.requiredSlots | number }}</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Dolu</span>
+        <span class="kpi-value tone-high">{{ r.totals.filledSlots | number }}</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Boş</span>
+        <span class="kpi-value" [class.tone-low]="r.totals.emptySlots > 0">
+          {{ r.totals.emptySlots | number }}
+        </span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Personel</span>
+        <span class="kpi-value">{{ r.totals.personnelCount | number }}</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Atanan / Kapasite</span>
+        <span class="kpi-value small">
+          {{ formatHours(r.totals.assignedHours) }} / {{ formatHours(r.totals.capacityHours) }}
+        </span>
+      </div>
+    </div>
+
+    <div class="coverage-bar" role="img" [attr.aria-label]="'Kapsama ' + r.totals.coveragePercent + '%'">
+      <div
+        class="coverage-fill"
+        [class]="'fill-' + coverageTone(r.totals.coveragePercent)"
+        [style.width]="barWidth(r.totals.coveragePercent)"
+      ></div>
+    </div>
+
+    @if (r.totals.emptySlots > 0) {
+      <div class="cap-notice">
+        <strong>{{ r.totals.emptySlots | number }} slot boş.</strong>
+        Bu açık kadro/yetkinlik verisinden kaynaklanır; otomatik atama yapılmaz.
+      </div>
+    }
+
+    <!-- Tier table -->
+    <div class="cap-section">
+      <h5>Katman Kapasitesi</h5>
+      <div class="cap-table-wrap">
+        <table class="cap-table">
+          <thead>
+            <tr>
+              <th>Katman</th>
+              <th class="num">Kadro</th>
+              <th class="num">Gerekli</th>
+              <th class="num">Dolu</th>
+              <th class="num">Boş</th>
+              <th class="num">Kapsama</th>
+              <th class="num">Doluluk</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (t of rows(); track t.personnelType) {
+              <tr>
+                <td class="tier-name">{{ tierLabel(t.personnelType) }}</td>
+                <td class="num">{{ t.personnelCount | number }}</td>
+                <td class="num">{{ t.requiredSlots | number }}</td>
+                <td class="num">{{ t.filledSlots | number }}</td>
+                <td class="num" [class.tone-low]="t.emptySlots > 0">{{ t.emptySlots | number }}</td>
+                <td class="num" [class]="'tone-' + coverageTone(t.coveragePercent)">
+                  {{ t.coveragePercent | number:'1.0-0' }}%
+                </td>
+                <td class="num">
+                  @if (t.utilizationPercent === null) {
+                    <span class="muted">—</span>
+                  } @else {
+                    <span [class]="'tone-' + utilizationTone(t.utilizationPercent)">
+                      {{ t.utilizationPercent | number:'1.0-0' }}%
+                    </span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="cap-legend">
+        <span><span class="dot dot-high"></span>iyi</span>
+        <span><span class="dot dot-mid"></span>kısmi</span>
+        <span><span class="dot dot-low"></span>açık</span>
+      </div>
+    </div>
+
+    <!-- Competency -->
+    <div class="cap-section">
+      <h5>
+        Yetkinlik Açığı
+        @if (shortfalls() > 0) {
+          <span class="badge-critical">{{ shortfalls() }}</span>
+        }
+      </h5>
+
+      @if (competencyRows().length === 0) {
+        <div class="cap-muted">Aktif cihazlar için yetkinlik gereksinimi tanımlı değil.</div>
+      } @else {
+        <div class="cap-table-wrap">
+          <table class="cap-table">
+            <thead>
+              <tr>
+                <th>Yetkinlik</th>
+                <th class="num">Cihaz</th>
+                <th class="num">Sahip</th>
+                <th class="num">Eksik</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of competencyRows(); track c.skill) {
+                <tr>
+                  <td class="skill-name">{{ c.skill }}</td>
+                  <td class="num">{{ c.requiredByDeviceCount | number }}</td>
+                  <td class="num">{{ c.personnelWithSkillCount | number }}</td>
+                  <td class="num">
+                    @if (competencyGap(c.requiredByDeviceCount, c.personnelWithSkillCount) > 0) {
+                      <span [class]="'tone-' + competencyTone(c.requiredByDeviceCount, c.personnelWithSkillCount)">
+                        {{ competencyGap(c.requiredByDeviceCount, c.personnelWithSkillCount) }}
+                      </span>
+                    } @else {
+                      <span class="tone-high">0</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (missingCompetency() > 0) {
+        <div class="cap-notice cap-notice-warn">
+          {{ missingCompetency() | number }} personelin yetkinlik verisi yok. Bu kişiler
+          yetkin kabul edilmez; yetkinlik yönetiminden gerçek veri girilmelidir.
+        </div>
+      }
+    </div>
+
+    <!-- Personnel load -->
+    <div class="cap-section">
+      <details class="person-details">
+        <summary>
+          Personel Yükü
+          <span class="summary-count">{{ personnel().length | number }}</span>
+        </summary>
+        <div class="cap-table-wrap person-scroll">
+          <table class="cap-table">
+            <thead>
+              <tr>
+                <th>Personel</th>
+                <th>Katman</th>
+                <th class="num">Vardiya</th>
+                <th class="num">Saat</th>
+                <th>Yetkinlik</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of personnel(); track p.personnelId) {
+                <tr>
+                  <td class="person-name">{{ p.name }}</td>
+                  <td>{{ tierLabel(p.personnelType) }}</td>
+                  <td class="num">{{ p.assignedShifts | number }}</td>
+                  <td class="num">{{ formatHours(p.assignedHours) }}</td>
+                  <td>
+                    <span class="comp-flag" [class.has-data]="p.hasCompetencyData" [class.no-data]="!p.hasCompetencyData">
+                      {{ personnelStatusLabel(p.hasCompetencyData) }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  }
+</div>
