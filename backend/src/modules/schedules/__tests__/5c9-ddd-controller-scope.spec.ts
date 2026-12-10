@@ -4,6 +4,7 @@ import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { SchedulesDDDController } from '../schedules-ddd.controller';
 import { ScheduleApplicationService } from '../schedule-application.service';
 import { ScheduleValidationService } from '../schedule-validation.service';
+import { ScheduleCapacityService } from '../services/schedule-capacity.service';
 import { PrismaScheduleRepository } from '../infrastructure/prisma-schedule.repository';
 import { ScheduleJobQueueService } from '../job-queue/schedule-job-queue.service';
 import { ScheduleJobStatusService } from '../job-queue/schedule-job-status.service';
@@ -73,6 +74,7 @@ describe('Phase 5C.9 — DDD schedule controller scope', () => {
           useValue: mockAppService,
         },
         { provide: ScheduleValidationService, useValue: {} },
+        { provide: ScheduleCapacityService, useValue: {} },
         { provide: PrismaScheduleRepository, useValue: {} },
         { provide: ScheduleJobQueueService, useValue: {} },
         { provide: ScheduleJobStatusService, useValue: {} },

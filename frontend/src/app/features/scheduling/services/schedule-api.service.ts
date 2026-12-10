@@ -6,6 +6,7 @@ import type {
   AssignmentDTO,
   VersionSnapshot,
   ValidationResult,
+  ScheduleCapacityReport,
 } from '../models';
 
 /** Real audited activity row returned by GET /schedules/activities (P2-16). */
@@ -180,6 +181,13 @@ export class ScheduleApiService {
     return this.api.post<ValidationResult>(
       `${ScheduleApiService.BASE}/${scheduleId}/validate`,
       {},
+    );
+  }
+
+  /** Faz 2 — read-only capacity / coverage breakdown (single source of truth). */
+  getCapacity(scheduleId: string): Observable<ScheduleCapacityReport> {
+    return this.api.get<ScheduleCapacityReport>(
+      `${ScheduleApiService.BASE}/${scheduleId}/capacity`,
     );
   }
 

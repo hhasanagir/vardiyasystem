@@ -90,11 +90,18 @@ Değişecek dosyalar:
 Kabul kriteri: kısmi plan taslak olarak yazılır; coverage özeti döner; `validate`/`publish` eksik kadroyu bloklar; hiçbir sahte satır yok.
 
 ### Faz 2 — Backend: Kapasite / coverage raporlama API'si
+**Durum: ✅ uygulandı (salt-okunur; şema/motor semantiği değişmedi).**
+
 **Amaç:** Üst panel için tek kaynaklı metrikler.
 
-- `ScheduleCoverageService`/`CoverageEngine` çıktısını katman (teknisyen/yardımcı) ve yetkinlik kırılımıyla genişlet: gerekli, doldurulan, boş, kişi başı aylık saat/vardiya, katman kapasitesi.
-- Yeni salt-okunur uç: `GET /schedules(-ddd)/:id/capacity` (veya validate yanıtı zenginleştirme).
-- Test: yetersiz kapasite senaryosu.
+- `ScheduleCapacityService` (`services/schedule-capacity.service.ts`), yetkili `ScheduleCoverageService`/`CoverageEngine` sonucunu **yeniden kullanır** (semantik değişmez) ve üzerine raporlama ekler:
+  - `tiers[]`: katman (teknisyen/yardımcı/süpervizör) bazında `personnelCount`, `requiredSlots`, `filledSlots`, `emptySlots`, `coveragePercent`, nominal `capacityHours`, `assignedHours`, `assignedShifts`, `utilizationPercent`.
+  - `personnel[]`: kişi başı aylık vardiya/saat + `hasCompetencyData`.
+  - `competency`: cihaz `requiredSkills` vs gerçekten yetkin personel (sahte/otomatik yetkinlik yok).
+  - `totals`: gerekli/dolu/boş slot, coverage %, kapasite/atanan saat.
+- Yeni salt-okunur uç: `GET /schedules-ddd/:id/capacity` (VIEWER+, `schedule.read`, `@UnitScope` schedule/id). Legacy controller'a **eklenmedi** (DDD Workspace hedef yüzey; legacy constructor/test churn'ünden kaçınıldı).
+- Frontend: `capacity.models.ts` + `ScheduleApiService.getCapacity()` (Faz 3 tüketimi için hazır).
+- Test: `faz2-capacity-report.spec.ts` (yetersiz kapasite senaryosu dahil) + `faz2-capacity-route.spec.ts` (yetki/kapsam, salt-okunur).
 
 ### Faz 3 — Frontend: Profesyonel çizelge ekranı
 **Önce karar gerekir:** Hangi yüzey konsolide edilecek? (bkz. Bölüm 5, Karar 1)

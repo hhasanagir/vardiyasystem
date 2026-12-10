@@ -20,6 +20,7 @@ import { ScheduleDryRunService } from './schedule-dry-run.service';
 import { PersonnelAvailabilityService } from './services/personnel-availability.service';
 import { PersonnelAvailabilityController } from './personnel-availability.controller';
 import { ScheduleCoverageService } from './services/schedule-coverage.service';
+import { ScheduleCapacityService } from './services/schedule-capacity.service';
 
 @Module({
   imports: [UnitsModule, WebsocketModule, NotificationsModule, SkillModule, ScheduleJobQueueModule],
@@ -38,6 +39,7 @@ import { ScheduleCoverageService } from './services/schedule-coverage.service';
     ScheduleDryRunService,
     PersonnelAvailabilityService,
     ScheduleCoverageService,
+    ScheduleCapacityService,
   ],
   exports: [
     SchedulesService,
@@ -49,6 +51,7 @@ import { ScheduleCoverageService } from './services/schedule-coverage.service';
     ScheduleValidationService,
     ScheduleApplicationService,
     ScheduleCoverageService,
+    ScheduleCapacityService,
   ],
 })
 export class SchedulesModule {}
