@@ -298,7 +298,11 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
     const unitId = params.get('unitId');
     const year = Number(params.get('year'));
     const month = Number(params.get('month'));
-    if (unitId && year && month) this.cmdService.loadSchedules({ unitId, year, month }).subscribe();
+    if (unitId && year && month) {
+      this.cmdService.loadSchedules({ unitId, year, month }).pipe(
+        catchError(err => { this.handleError(err, 'refresh'); return of(null); }),
+      ).subscribe();
+    }
   }
 
   onCreateSchedule(): void {
