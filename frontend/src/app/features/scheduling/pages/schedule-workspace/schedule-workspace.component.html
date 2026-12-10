@@ -81,6 +81,17 @@
     </div>
   }
 
+  <!-- Remote Change Warning (Faz 5): another user updated this schedule -->
+  @if (store.dirty() && store.schedule()) {
+    <div class="stale-banner" role="alert" aria-live="polite">
+      <span class="stale-icon">!</span>
+      <span class="stale-text">
+        Bu plan başka bir kullanıcı tarafından güncellendi. Güncel sürümü görmek için yenileyin.
+      </span>
+      <button type="button" class="stale-refresh-btn" (click)="onRefresh()">Yenile</button>
+    </div>
+  }
+
   <div class="workspace-toolbar-row">
     <app-view-switcher (viewChange)="onViewChange($event)" />
     <app-search-input />
