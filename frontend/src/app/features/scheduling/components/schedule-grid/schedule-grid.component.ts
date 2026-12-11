@@ -2,6 +2,7 @@ import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, comput
 import type { AssignmentDTO } from '../../models';
 import { ScheduleStore } from '../../store/schedule.store';
 import { getDaysInMonth, buildGridRows, SHIFT_TYPE_LABELS, SHIFT_TYPE_COLORS, type GridDay, type GridRow } from '../../utils/grid-utils';
+import type { QuickAssignCell } from '../../utils/quick-assign';
 
 @Component({
   selector: 'app-schedule-grid',
@@ -18,7 +19,7 @@ export class ScheduleGridComponent {
   @Input() isEditable = false;
 
   @Output() assignmentClick = new EventEmitter<string>();
-  @Output() cellClick = new EventEmitter<string>();
+  @Output() cellClick = new EventEmitter<QuickAssignCell>();
 
   readonly focusedRow = signal(-1);
   readonly focusedCol = signal(-1);
@@ -31,7 +32,7 @@ export class ScheduleGridComponent {
 
   readonly gridRows = computed(() => {
     const assignments = this.store.filteredAssignments();
-    return buildGridRows(assignments, new Map(), new Map());
+    return buildGridRows(assignments, new Map(), new Map(), this.store.filteredRoster());
   });
 
   private readonly conflictIds = computed(() => {
@@ -79,12 +80,7 @@ export class ScheduleGridComponent {
       case ' ':
         event.preventDefault();
         if (row >= 0 && col >= 0) {
-          const assignment = this.getAssignment(rows[row], cols[col].date);
-          if (assignment) {
-            this.assignmentClick.emit(assignment.id);
-          } else {
-            this.cellClick.emit(cols[col].date);
-          }
+          this.emitCellClick(rows[row], cols[col].date);
         }
         return;
       default:
@@ -136,7 +132,22 @@ export class ScheduleGridComponent {
     this.assignmentClick.emit(assignmentId);
   }
 
-  onCellClick(date: string): void {
-    this.cellClick.emit(date);
+  onCellClick(row: GridRow, day: GridDay): void {
+    this.emitCellClick(row, day.date);
+  }
+
+  private emitCellClick(row: GridRow, date: string): void {
+    const assignment = this.getAssignment(row, date);
+    if (assignment) {
+      this.assignmentClick.emit(assignment.id);
+      return;
+    }
+    this.cellClick.emit({
+      date,
+      personnelId: row.personnelId,
+      personnelName: row.personnelName,
+      personnelType: row.personnelType,
+      groupId: row.groupId,
+    });
   }
 }

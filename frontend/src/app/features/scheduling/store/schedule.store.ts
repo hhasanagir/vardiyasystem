@@ -1,5 +1,5 @@
 import { Injectable, signal, computed } from '@angular/core';
-import type { Schedule, ValidationResult, FairnessResult, ConflictDTO, ScheduleError, ScheduleCapacityReport } from '../models';
+import type { Schedule, ValidationResult, FairnessResult, ConflictDTO, ScheduleError, ScheduleCapacityReport, RosterMember } from '../models';
 
 export type ScheduleTab = 'grid' | 'conflicts' | 'validation' | 'fairness' | 'coverage' | 'capacity' | 'versions' | 'approval';
 
@@ -20,6 +20,7 @@ interface ScheduleState {
   capacityLoading: boolean;
   capacityError: string | null;
   conflicts: ConflictDTO[];
+  roster: RosterMember[];
   loading: boolean;
   error: string | null;
   activeError: ScheduleError | null;
@@ -47,6 +48,7 @@ export class ScheduleStore {
     capacityLoading: false,
     capacityError: null,
     conflicts: [],
+    roster: [],
     loading: false,
     error: null,
     activeError: null,
@@ -71,6 +73,7 @@ export class ScheduleStore {
   readonly capacityLoading = computed(() => this.state().capacityLoading);
   readonly capacityError = computed(() => this.state().capacityError);
   readonly conflicts = computed(() => this.state().conflicts);
+  readonly roster = computed(() => this.state().roster);
   readonly loading = computed(() => this.state().loading);
   readonly error = computed(() => this.state().error);
   readonly activeError = computed(() => this.state().activeError);
@@ -144,6 +147,24 @@ export class ScheduleStore {
     return list;
   });
 
+  /**
+   * Roster rows follow the same personnel/search filters as the assignments so
+   * an empty person row cannot bypass an active search.
+   */
+  readonly filteredRoster = computed(() => {
+    let list = this.state().roster;
+    const fp = this.state().filterPersonnelId;
+    const term = this.state().searchTerm.trim().toLowerCase();
+    if (fp) list = list.filter(p => p.id === fp);
+    if (term) {
+      list = list.filter(p =>
+        p.name.toLowerCase().includes(term) ||
+        (p.role ?? '').toLowerCase().includes(term),
+      );
+    }
+    return list;
+  });
+
   readonly uniquePersonnel = computed(() => {
     const map = new Map<string, { id: string; name: string }>();
     for (const a of this.assignments()) {
@@ -184,6 +205,10 @@ export class ScheduleStore {
     if (schedules.length > 0) {
       this.loadSchedule(schedules[0]);
     }
+  }
+
+  setRoster(roster: RosterMember[]): void {
+    this.state.update(s => ({ ...s, roster }));
   }
 
   setValidation(result: ValidationResult): void {
@@ -308,6 +333,7 @@ export class ScheduleStore {
       validationResult: null,
       fairnessResult: null,
       conflicts: [],
+      roster: [],
       loading: false,
       error: null,
       activeError: null,

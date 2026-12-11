@@ -30,6 +30,13 @@ import { ConflictViewComponent } from '../../components/conflict-view/conflict-v
 import { CapacityPanelComponent } from '../../components/capacity-panel/capacity-panel.component';
 import { canUseApprovalAction } from '../../utils/schedule-approval';
 import { resolveWorkspaceSaveState, workspaceSaveLabel } from '../../utils/save-status';
+import {
+  DEFAULT_QUICK_ASSIGN_SHIFT,
+  QUICK_ASSIGN_SHIFTS,
+  buildQuickAssignPayload,
+  toQuickAssignError,
+  type QuickAssignCell,
+} from '../../utils/quick-assign';
 
 @Component({
   selector: 'app-schedule-workspace',
@@ -71,6 +78,8 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
   private readonly notification = inject(NotificationService);
   private readonly destroy$ = new Subject<void>();
   private capacityRequestSeq = 0;
+  private rosterUnitId: string | null = null;
+  private rosterRequestSeq = 0;
 
   /**
    * Faz 3 — keep the capacity report in sync with the current schedule. Every
@@ -87,11 +96,33 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
     this.loadCapacity(id);
   });
 
+  /**
+   * Faz 3 — the grid needs people without assignments, otherwise an empty
+   * period has no row and no empty cell to quick-assign into.
+   */
+  private readonly rosterSync = effect(() => {
+    const unitId = this.store.schedule()?.unitId ?? null;
+    if (!unitId) {
+      this.rosterUnitId = null;
+      this.rosterRequestSeq++;
+      this.store.setRoster([]);
+      return;
+    }
+    if (unitId === this.rosterUnitId) return;
+    this.rosterUnitId = unitId;
+    this.loadRoster(unitId);
+  });
+
   @ViewChild('generateDialog') generateDialog!: GenerateDialogComponent;
   @ViewChild('publishDialog') publishDialog!: PublishDialogComponent;
 
   readonly viewMode = signal<ViewMode>('grid');
   readonly isMobile = signal(false);
+
+  readonly quickAssign = signal<QuickAssignCell | null>(null);
+  readonly quickAssignShift = signal<string>(DEFAULT_QUICK_ASSIGN_SHIFT);
+  readonly quickAssignError = signal<string | null>(null);
+  readonly quickAssignShifts = QUICK_ASSIGN_SHIFTS;
 
   // The API enforces a minimum approver role in addition to the permission, so
   // a permission-only check can show actions that are guaranteed to 403.
@@ -132,12 +163,18 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
     this.isMobile.set(window.innerWidth < 768);
   }
 
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.quickAssign()) this.cancelQuickAssign();
+  }
+
   ngOnInit(): void {
     this.isMobile.set(window.innerWidth < 768);
 
     this.route.paramMap.pipe(
       takeUntil(this.destroy$),
       switchMap(params => {
+        this.cancelQuickAssign();
         const unitId = params.get('unitId');
         const year = Number(params.get('year'));
         const month = Number(params.get('month'));
@@ -202,6 +239,18 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
   onMonthChange(value: { month: number; year: number }): void {
     const unitId = this.route.snapshot.paramMap.get('unitId');
     if (unitId) this.router.navigate(['/app/schedules', unitId, value.year, value.month]);
+  }
+
+  private loadRoster(unitId: string): void {
+    const seq = ++this.rosterRequestSeq;
+    this.api
+      .listRoster(unitId)
+      .pipe(catchError(() => of(null)))
+      .subscribe((roster) => {
+        if (!roster || seq !== this.rosterRequestSeq) return;
+        if (this.store.schedule()?.unitId !== unitId) return;
+        this.store.setRoster(roster);
+      });
   }
 
   private loadCapacity(scheduleId: string): void {
@@ -344,8 +393,47 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
     this.router.navigate([], { relativeTo: this.route, queryParams: { highlight: assignmentId }, queryParamsHandling: 'merge' });
   }
 
-  onCellClick(date: string): void {
-    this.store.selectCell(date);
+  onCellClick(cell: QuickAssignCell): void {
+    this.store.selectCell(cell.date);
+    if (!this.store.isEditable() || !this.store.scheduleId()) return;
+    this.quickAssign.set(cell);
+    this.quickAssignShift.set(DEFAULT_QUICK_ASSIGN_SHIFT);
+    this.quickAssignError.set(null);
+  }
+
+  onQuickAssignShiftChange(event: Event): void {
+    this.quickAssignShift.set((event.target as HTMLSelectElement).value);
+  }
+
+  cancelQuickAssign(): void {
+    this.quickAssign.set(null);
+    this.quickAssignError.set(null);
+  }
+
+  submitQuickAssign(): void {
+    const target = this.quickAssign();
+    const schedule = this.store.schedule();
+    if (!target || !schedule) return;
+
+    this.quickAssignError.set(null);
+    const payload = buildQuickAssignPayload({
+      schedule,
+      cell: target,
+      shiftType: this.quickAssignShift(),
+    });
+
+    this.cmdService.addAssignment(schedule.id, payload).pipe(
+      tap(() => {
+        this.notification.success('Atama', `${target.personnelName} ${target.date} tarihine atandı`);
+        this.cancelQuickAssign();
+      }),
+      catchError(err => {
+        // Keep the panel open and the grid untouched: a 409 is a rule outcome,
+        // not a reason to hide the whole plan behind the workspace error state.
+        this.quickAssignError.set(toQuickAssignError(err));
+        return of(null);
+      }),
+    ).subscribe();
   }
 
   onResolveConflict(action: 'reload' | 'compare' | 'keep'): void {

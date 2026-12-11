@@ -39,6 +39,18 @@ export interface AssignmentDTO {
   overriddenAt: string | null;
 }
 
+/**
+ * Minimal active-personnel projection used to seed the schedule grid. The plan
+ * only knows people that already have an assignment; the roster fills the gaps
+ * so a supervisor can quick-assign into an empty cell.
+ */
+export interface RosterMember {
+  id: string;
+  name: string;
+  role: string;
+  groupId: string | null;
+}
+
 export interface ApprovalData {
   submittedBy: string | null;
   submittedAt: string | null;
