@@ -1,4 +1,4 @@
-import type { AssignmentDTO } from '../models';
+import type { AssignmentDTO, RosterMember } from '../models';
 
 export interface GridDay {
   date: string;
@@ -12,6 +12,7 @@ export interface GridDay {
 export interface GridRow {
   personnelId: string;
   personnelName: string;
+  personnelType: string;
   groupId: string | null;
   groupName: string;
   assignments: Map<string, AssignmentDTO>;
@@ -45,14 +46,29 @@ export function buildGridRows(
   assignments: AssignmentDTO[],
   personnelNames: Map<string, string>,
   groupNames: Map<string, string>,
+  roster: RosterMember[] = [],
 ): GridRow[] {
   const rowMap = new Map<string, GridRow>();
+
+  // Seed active roster people first so a person without any assignment still
+  // has a clickable row (and therefore an empty cell to quick-assign into).
+  for (const person of roster) {
+    rowMap.set(person.id, {
+      personnelId: person.id,
+      personnelName: person.name,
+      personnelType: person.role,
+      groupId: person.groupId,
+      groupName: person.groupId ? (groupNames.get(person.groupId) ?? '') : '',
+      assignments: new Map(),
+    });
+  }
 
   for (const a of assignments) {
     if (!rowMap.has(a.personnelId)) {
       rowMap.set(a.personnelId, {
         personnelId: a.personnelId,
         personnelName: a.personnelName ?? personnelNames.get(a.personnelId) ?? a.personnelId,
+        personnelType: a.personnelType,
         groupId: a.personnelGroupId,
         groupName: a.personnelGroupId ? (groupNames.get(a.personnelGroupId) ?? '') : '',
         assignments: new Map(),

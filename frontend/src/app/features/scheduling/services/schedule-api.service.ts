@@ -7,6 +7,7 @@ import type {
   VersionSnapshot,
   ValidationResult,
   ScheduleCapacityReport,
+  RosterMember,
 } from '../models';
 
 /** Real audited activity row returned by GET /schedules/activities (P2-16). */
@@ -45,6 +46,16 @@ export class ScheduleApiService {
 
   create(body: { unitId: string; month: number; year: number }): Observable<Schedule> {
     return this.api.post<Schedule>(ScheduleApiService.BASE, body);
+  }
+
+  /**
+   * Active personnel of the schedule's unit. The grid needs this roster to show
+   * rows for people who do not have an assignment in the period yet.
+   */
+  listRoster(unitId: string): Observable<RosterMember[]> {
+    return this.api.get<RosterMember[]>('/personnel', {
+      params: { unitId, isActive: 'true' },
+    });
   }
 
   addAssignment(

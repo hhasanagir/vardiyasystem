@@ -130,6 +130,41 @@
 
   <div class="workspace-body">
     <div class="workspace-grid-area">
+      @if (quickAssign(); as target) {
+        <div class="quick-assign-panel" role="dialog" aria-label="Hızlı vardiya atama">
+          <div class="quick-assign-summary">
+            <span class="quick-assign-title">Hızlı atama</span>
+            <span class="quick-assign-person">{{ target.personnelName }}</span>
+            <span class="quick-assign-date">{{ target.date }}</span>
+          </div>
+          <label class="quick-assign-field" for="quick-assign-shift">Vardiya</label>
+          <select
+            id="quick-assign-shift"
+            class="quick-assign-select"
+            [value]="quickAssignShift()"
+            [disabled]="cmdService.executing()"
+            (change)="onQuickAssignShiftChange($event)"
+          >
+            @for (shift of quickAssignShifts; track shift.value) {
+              <option [value]="shift.value">{{ shift.label }}</option>
+            }
+          </select>
+          @if (quickAssignError()) {
+            <div class="quick-assign-error" role="alert" aria-live="assertive">
+              {{ quickAssignError() }}
+            </div>
+          }
+          <div class="quick-assign-actions">
+            <button type="button" class="btn-secondary" [disabled]="cmdService.executing()" (click)="cancelQuickAssign()">
+              İptal
+            </button>
+            <button type="button" class="btn-primary" [disabled]="cmdService.executing()" (click)="submitQuickAssign()">
+              Ata
+            </button>
+          </div>
+        </div>
+      }
+
       @if (store.loading()) {
         <div class="workspace-loading">
           <div class="spinner"></div>

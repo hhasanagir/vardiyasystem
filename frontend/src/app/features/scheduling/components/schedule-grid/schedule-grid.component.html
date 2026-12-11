@@ -41,10 +41,11 @@
               [class.weekend]="day.isWeekend"
               [class.today]="day.isToday"
               [class.focused]="focusedRow() === rowIdx && focusedCol() === colIdx"
+              [class.addable]="isEditable && !getAssignment(row, day.date)"
               role="gridcell"
               [attr.aria-label]="getAriaLabel(row, day)"
               [attr.aria-selected]="getAssignment(row, day.date)?.id === selectedAssignmentId"
-              (click)="onCellClick(day.date)"
+              (click)="onCellClick(row, day)"
             >
               @if (getAssignment(row, day.date); as assignment) {
                 <div
@@ -65,6 +66,8 @@
                     <div class="chip-time">{{ assignment.startTime }}-{{ assignment.endTime }}</div>
                   }
                 </div>
+              } @else if (isEditable) {
+                <span class="cell-add" aria-hidden="true">+</span>
               }
             </td>
           }
