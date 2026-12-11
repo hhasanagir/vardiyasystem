@@ -37,6 +37,13 @@ import {
   toQuickAssignError,
   type QuickAssignCell,
 } from '../../utils/quick-assign';
+import type { ScheduleFilters } from '../../models/filter.models';
+import {
+  loadViewState,
+  saveViewState,
+  viewStateKey,
+  type KeyValueStore,
+} from '../../utils/view-state';
 
 @Component({
   selector: 'app-schedule-workspace',
@@ -119,6 +126,31 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
   readonly viewMode = signal<ViewMode>('grid');
   readonly isMobile = signal(false);
 
+  private get viewStorage(): KeyValueStore | null {
+    try {
+      return typeof localStorage !== 'undefined' ? localStorage : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Faz 3 — persist the grid view (mode, filters, search) per unit/month so a
+   * supervisor returning to the period sees the same slice without re-filtering.
+   */
+  private readonly viewStateSync = effect(() => {
+    const schedule = this.store.schedule();
+    const view = this.viewMode();
+    const filters = this.store.filters();
+    const searchTerm = this.store.searchTerm();
+    if (!schedule) return;
+    saveViewState(
+      this.viewStorage,
+      viewStateKey(schedule.unitId, schedule.year, schedule.month),
+      { view, filters, searchTerm },
+    );
+  });
+
   readonly quickAssign = signal<QuickAssignCell | null>(null);
   readonly quickAssignShift = signal<string>(DEFAULT_QUICK_ASSIGN_SHIFT);
   readonly quickAssignError = signal<string | null>(null);
@@ -171,6 +203,24 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.isMobile.set(window.innerWidth < 768);
 
+    // Restore the persisted view state from the URL period before children are
+    // created, so the filter bar and search box render the saved selections.
+    const snap = this.route.snapshot.paramMap;
+    const snapUnitId = snap.get('unitId');
+    const snapYear = Number(snap.get('year'));
+    const snapMonth = Number(snap.get('month'));
+    if (snapUnitId && snapYear && snapMonth) {
+      const restored = loadViewState(
+        this.viewStorage,
+        viewStateKey(snapUnitId, snapYear, snapMonth),
+      );
+      if (restored) {
+        this.viewMode.set(restored.view);
+        this.store.setFilters(restored.filters);
+        this.store.setSearchTerm(restored.searchTerm);
+      }
+    }
+
     this.route.paramMap.pipe(
       takeUntil(this.destroy$),
       switchMap(params => {
@@ -179,6 +229,7 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
         const year = Number(params.get('year'));
         const month = Number(params.get('month'));
         if (unitId && year && month) {
+          this.restoreViewStateFor(unitId, year, month);
           this.store.setConnectionState(navigator.onLine ? 'connecting' : 'disconnected');
           return this.api.list({ unitId, year, month }).pipe(
             tap(schedules => {
@@ -224,8 +275,16 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
     this.router.navigate([], { relativeTo: this.route, queryParams: { view }, queryParamsHandling: 'merge' });
   }
 
-  onFilterChange(_filters: unknown): void {
-    // Filters applied via store - client-side filtering for now
+  onFilterChange(filters: ScheduleFilters): void {
+    this.store.setFilters(filters);
+  }
+
+  private restoreViewStateFor(unitId: string, year: number, month: number): void {
+    const restored = loadViewState(this.viewStorage, viewStateKey(unitId, year, month));
+    if (!restored) return;
+    this.viewMode.set(restored.view);
+    this.store.setFilters(restored.filters);
+    this.store.setSearchTerm(restored.searchTerm);
   }
 
   onUnitChange(unitId: string): void {
