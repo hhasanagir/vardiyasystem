@@ -165,6 +165,18 @@
         </div>
       }
 
+      @if (quickAssignUndo(); as undo) {
+        <div class="quick-assign-undo" role="status" aria-live="polite">
+          <span class="undo-text">
+            <strong>{{ undo.personnelName }}</strong> {{ undo.date }} ataması eklendi
+          </span>
+          <button type="button" class="undo-btn" [disabled]="cmdService.executing()" (click)="undoQuickAssign()">
+            Geri al
+          </button>
+          <button type="button" class="undo-close" aria-label="Bildirimi kapat" (click)="dismissUndo()">×</button>
+        </div>
+      }
+
       @if (store.loading()) {
         <div class="workspace-loading">
           <div class="spinner"></div>
