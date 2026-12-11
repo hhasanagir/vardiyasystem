@@ -29,6 +29,7 @@ import { DeviceViewComponent } from '../../components/device-view/device-view.co
 import { ConflictViewComponent } from '../../components/conflict-view/conflict-view.component';
 import { CapacityPanelComponent } from '../../components/capacity-panel/capacity-panel.component';
 import { canUseApprovalAction } from '../../utils/schedule-approval';
+import { resolveWorkspaceSaveState, workspaceSaveLabel } from '../../utils/save-status';
 
 @Component({
   selector: 'app-schedule-workspace',
@@ -99,6 +100,22 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
   );
   readonly canRejectAction = computed(() =>
     canUseApprovalAction(this.rbac.hasPermission('schedule.reject'), this.rbac.roleNames()),
+  );
+
+  /**
+   * Faz 5 — makes the persistence state explicit. The workspace has no local
+   * draft: writes go to the API immediately, so this reports whether a write
+   * is in flight, failed, or everything is already persisted.
+   */
+  readonly saveState = computed(() =>
+    resolveWorkspaceSaveState({
+      hasSchedule: this.store.schedule() !== null,
+      executing: this.cmdService.executing(),
+      hasError: this.store.activeError() !== null,
+    }),
+  );
+  readonly saveStateLabel = computed(() =>
+    workspaceSaveLabel(this.saveState(), this.store.version()),
   );
 
   readonly tabs = computed(() => [

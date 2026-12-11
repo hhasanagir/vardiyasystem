@@ -6,6 +6,11 @@
         <span class="dialog-sub">
           {{ selectedCount() }} kişi seçili · {{ requiredByDeviceCount() }} cihaz bu yetkinliği gerektiriyor
         </span>
+        @if (hasUnsavedChanges()) {
+          <span class="unsaved-badge" role="status" aria-live="polite">
+            {{ changeCount() }} kaydedilmemiş değişiklik
+          </span>
+        }
       </div>
       <button type="button" class="close-btn" (click)="cancel()" [disabled]="saving()" aria-label="Kapat">
         &times;
@@ -63,8 +68,19 @@
     </div>
 
     <div class="dialog-footer">
-      <button type="button" class="btn-secondary" (click)="cancel()" [disabled]="saving()">İptal</button>
-      <button type="button" class="btn-primary" (click)="save()" [disabled]="saving()">
+      @if (hasUnsavedChanges()) {
+        <span class="unsaved-hint">{{ changeCount() }} değişiklik kaydedilmedi</span>
+      }
+      <button type="button" class="btn-secondary" (click)="cancel()" [disabled]="saving()">
+        Vazgeç
+      </button>
+      <button
+        type="button"
+        class="btn-primary"
+        (click)="save()"
+        [disabled]="saving() || !hasUnsavedChanges()"
+        [title]="hasUnsavedChanges() ? 'Değişiklikleri kaydet' : 'Kaydedilecek değişiklik yok'"
+      >
         {{ saving() ? 'Kaydediliyor…' : 'Kaydet' }}
       </button>
     </div>

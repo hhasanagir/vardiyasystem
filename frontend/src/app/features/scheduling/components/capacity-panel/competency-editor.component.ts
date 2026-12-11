@@ -57,6 +57,16 @@ export class CompetencyEditorComponent implements OnInit {
 
   readonly selectedCount = computed(() => this.selection().size);
 
+  /**
+   * Faz 5 — the number of people whose competency state would actually change
+   * on save. Mirrors `save()` exactly, so the "unsaved changes" indicator can
+   * never disagree with what gets written.
+   */
+  readonly changeCount = computed(
+    () => buildCompetencyChanges(this.people(), this.skill(), this.selection()).length,
+  );
+  readonly hasUnsavedChanges = computed(() => this.changeCount() > 0);
+
   readonly tierLabel = tierLabel;
 
   ngOnInit(): void {
@@ -100,6 +110,13 @@ export class CompetencyEditorComponent implements OnInit {
   }
 
   cancel(): void {
+    if (this.saving()) return;
+    if (
+      this.hasUnsavedChanges() &&
+      !confirm('Kaydedilmemiş değişiklikler var. Vazgeçmek istediğinize emin misiniz?')
+    ) {
+      return;
+    }
     this.closed.emit();
   }
 

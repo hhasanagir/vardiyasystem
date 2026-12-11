@@ -39,6 +39,16 @@
   font-size: 11px;
   color: var(--text-color-secondary, #64748b);
 }
+.unsaved-badge {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 1px 8px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #92400e;
+  background: #fef3c7;
+  border-radius: 8px;
+}
 .close-btn {
   padding: 2px 8px;
   font-size: 20px;
@@ -192,10 +202,17 @@
 
 .dialog-footer {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 20px;
   border-top: 1px solid var(--surface-border, #e2e8f0);
+}
+.unsaved-hint {
+  margin-right: auto;
+  font-size: 11px;
+  font-weight: 500;
+  color: #92400e;
 }
 .btn-secondary,
 .btn-primary {

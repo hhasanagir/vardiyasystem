@@ -93,8 +93,35 @@
   }
 
   <div class="workspace-toolbar-row">
-    <app-view-switcher (viewChange)="onViewChange($event)" />
-    <app-search-input />
+    <div class="toolbar-main">
+      <app-view-switcher (viewChange)="onViewChange($event)" />
+      <app-search-input />
+    </div>
+
+    <!-- Save status (Faz 5): writes are immediate, so this confirms the
+         persisted state and surfaces a failed write with a refresh action. -->
+    @if (saveState(); as state) {
+      <span
+        class="save-state"
+        [class.save-state-saving]="state === 'saving'"
+        [class.save-state-failed]="state === 'failed'"
+        [class.save-state-saved]="state === 'saved'"
+        role="status"
+        aria-live="polite"
+      >
+        @if (state === 'saving') {
+          <span class="save-dot" aria-hidden="true"></span>
+        } @else if (state === 'failed') {
+          <span class="save-warn" aria-hidden="true">!</span>
+        } @else {
+          <span class="save-check" aria-hidden="true">✓</span>
+        }
+        <span class="save-label">{{ saveStateLabel() }}</span>
+        @if (state === 'failed') {
+          <button type="button" class="save-retry" (click)="onRefresh()">Yenile</button>
+        }
+      </span>
+    }
   </div>
 
   @if (!isMobile() && viewMode() === 'grid') {
