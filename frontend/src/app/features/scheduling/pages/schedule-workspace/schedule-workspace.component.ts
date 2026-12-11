@@ -37,6 +37,7 @@ import {
   toQuickAssignError,
   type QuickAssignCell,
 } from '../../utils/quick-assign';
+import { buildUndoTarget, type QuickAssignUndo } from '../../utils/quick-assign-undo';
 import type { ScheduleFilters } from '../../models/filter.models';
 import {
   loadViewState,
@@ -156,6 +157,9 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
   readonly quickAssignError = signal<string | null>(null);
   readonly quickAssignShifts = QUICK_ASSIGN_SHIFTS;
 
+  readonly quickAssignUndo = signal<QuickAssignUndo | null>(null);
+  private undoDismissTimer: ReturnType<typeof setTimeout> | null = null;
+
   // The API enforces a minimum approver role in addition to the permission, so
   // a permission-only check can show actions that are guaranteed to 403.
   readonly canApproveAction = computed(() =>
@@ -198,6 +202,7 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
   @HostListener('document:keydown.escape')
   onEscape(): void {
     if (this.quickAssign()) this.cancelQuickAssign();
+    if (this.quickAssignUndo()) this.dismissUndo();
   }
 
   ngOnInit(): void {
@@ -266,6 +271,7 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.realtime.unsubscribe();
+    if (this.undoDismissTimer) clearTimeout(this.undoDismissTimer);
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -482,7 +488,13 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
     });
 
     this.cmdService.addAssignment(schedule.id, payload).pipe(
-      tap(() => {
+      tap(updated => {
+        const undo = buildUndoTarget(
+          updated,
+          { personnelId: target.personnelId, date: target.date, shiftType: payload.shiftType },
+          target.personnelName,
+        );
+        if (undo) this.startUndoWindow(undo);
         this.notification.success('Atama', `${target.personnelName} ${target.date} tarihine atandı`);
         this.cancelQuickAssign();
       }),
@@ -492,6 +504,32 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
         this.quickAssignError.set(toQuickAssignError(err));
         return of(null);
       }),
+    ).subscribe();
+  }
+
+  /** Opens the transient "undo" window for the assignment a quick-add created. */
+  private startUndoWindow(undo: QuickAssignUndo): void {
+    if (this.undoDismissTimer) clearTimeout(this.undoDismissTimer);
+    this.quickAssignUndo.set(undo);
+    this.undoDismissTimer = setTimeout(() => this.dismissUndo(), 8000);
+  }
+
+  dismissUndo(): void {
+    if (this.undoDismissTimer) {
+      clearTimeout(this.undoDismissTimer);
+      this.undoDismissTimer = null;
+    }
+    this.quickAssignUndo.set(null);
+  }
+
+  /** Removes the just-created assignment through the audited command service. */
+  undoQuickAssign(): void {
+    const undo = this.quickAssignUndo();
+    if (!undo) return;
+    this.dismissUndo();
+    this.cmdService.removeAssignment(undo.scheduleId, undo.assignmentId).pipe(
+      tap(() => this.notification.info('Geri alındı', `${undo.personnelName} ${undo.date} ataması kaldırıldı`)),
+      catchError(err => { this.handleError(err, 'undo-quick-assign'); return of(null); }),
     ).subscribe();
   }
 
