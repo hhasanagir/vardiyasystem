@@ -1,5 +1,12 @@
 import { Injectable, signal, computed } from '@angular/core';
 import type { Schedule, ValidationResult, FairnessResult, ConflictDTO, ScheduleError, ScheduleCapacityReport, RosterMember } from '../models';
+import {
+  EMPTY_SCHEDULE_FILTERS,
+  hasFilterSelection,
+  normalizeScheduleFilters,
+  type ScheduleFilters,
+} from '../models/filter.models';
+import { filterAssignments, filterRoster } from '../utils/grid-filters';
 
 export type ScheduleTab = 'grid' | 'conflicts' | 'validation' | 'fairness' | 'coverage' | 'capacity' | 'versions' | 'approval';
 
@@ -27,8 +34,7 @@ interface ScheduleState {
   activeTab: ScheduleTab;
   selectedAssignmentId: string | null;
   selectedCellDate: string | null;
-  filterPersonnelId: string | null;
-  filterDeviceId: string | null;
+  filters: ScheduleFilters;
   searchTerm: string;
   dirty: boolean;
   generating: boolean;
@@ -55,8 +61,7 @@ export class ScheduleStore {
     activeTab: 'grid',
     selectedAssignmentId: null,
     selectedCellDate: null,
-    filterPersonnelId: null,
-    filterDeviceId: null,
+    filters: EMPTY_SCHEDULE_FILTERS,
     searchTerm: '',
     dirty: false,
     generating: false,
@@ -80,8 +85,7 @@ export class ScheduleStore {
   readonly activeTab = computed(() => this.state().activeTab);
   readonly selectedAssignmentId = computed(() => this.state().selectedAssignmentId);
   readonly selectedCellDate = computed(() => this.state().selectedCellDate);
-  readonly filterPersonnelId = computed(() => this.state().filterPersonnelId);
-  readonly filterDeviceId = computed(() => this.state().filterDeviceId);
+  readonly filters = computed(() => this.state().filters);
   readonly searchTerm = computed(() => this.state().searchTerm);
   readonly dirty = computed(() => this.state().dirty);
   readonly generating = computed(() => this.state().generating);
@@ -130,40 +134,35 @@ export class ScheduleStore {
     };
   });
 
-  readonly filteredAssignments = computed(() => {
-    let list = this.assignments();
-    const fp = this.state().filterPersonnelId;
-    const fd = this.state().filterDeviceId;
-    const term = this.state().searchTerm.toLowerCase();
-    if (fp) list = list.filter(a => a.personnelId === fp);
-    if (fd) list = list.filter(a => a.deviceId === fd);
-    if (term) {
-      list = list.filter(a =>
-        (a.personnelName ?? '').toLowerCase().includes(term) ||
-        (a.deviceCode ?? '').toLowerCase().includes(term) ||
-        a.shiftType.toLowerCase().includes(term)
-      );
+  readonly hasActiveFilters = computed(() =>
+    hasFilterSelection(this.state().filters) || this.state().searchTerm.trim().length > 0,
+  );
+
+  private readonly conflictPersonnelIds = computed(() => {
+    const set = new Set<string>();
+    for (const c of this.state().conflicts) {
+      if (c.context.personnelId) set.add(c.context.personnelId);
     }
-    return list;
+    return set;
   });
 
+  private readonly filterContext = computed(() => ({
+    ...normalizeScheduleFilters(this.state().filters),
+    searchTerm: this.state().searchTerm.trim(),
+    conflictPersonnelIds: this.conflictPersonnelIds(),
+  }));
+
+  readonly filteredAssignments = computed(() =>
+    filterAssignments(this.assignments(), this.filterContext()),
+  );
+
   /**
-   * Roster rows follow the same personnel/search filters as the assignments so
-   * an empty person row cannot bypass an active search.
+   * Roster rows follow the same filters as the assignments so an empty person
+   * row cannot bypass an active search or a device/shift/conflict filter.
    */
-  readonly filteredRoster = computed(() => {
-    let list = this.state().roster;
-    const fp = this.state().filterPersonnelId;
-    const term = this.state().searchTerm.trim().toLowerCase();
-    if (fp) list = list.filter(p => p.id === fp);
-    if (term) {
-      list = list.filter(p =>
-        p.name.toLowerCase().includes(term) ||
-        (p.role ?? '').toLowerCase().includes(term),
-      );
-    }
-    return list;
-  });
+  readonly filteredRoster = computed(() =>
+    filterRoster(this.roster(), this.filteredAssignments(), this.filterContext()),
+  );
 
   readonly uniquePersonnel = computed(() => {
     const map = new Map<string, { id: string; name: string }>();
@@ -172,7 +171,11 @@ export class ScheduleStore {
         map.set(a.personnelId, { id: a.personnelId, name: a.personnelName ?? a.personnelId });
       }
     }
-    return Array.from(map.values());
+    // Active roster people without an assignment must be filterable too.
+    for (const p of this.roster()) {
+      if (!map.has(p.id)) map.set(p.id, { id: p.id, name: p.name });
+    }
+    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, 'tr'));
   });
 
   readonly uniqueDevices = computed(() => {
@@ -277,12 +280,12 @@ export class ScheduleStore {
     this.state.update(s => ({ ...s, selectedCellDate: date }));
   }
 
-  setFilterPersonnel(personnelId: string | null): void {
-    this.state.update(s => ({ ...s, filterPersonnelId: personnelId }));
+  setFilters(filters: ScheduleFilters): void {
+    this.state.update(s => ({ ...s, filters }));
   }
 
-  setFilterDevice(deviceId: string | null): void {
-    this.state.update(s => ({ ...s, filterDeviceId: deviceId }));
+  clearFilters(): void {
+    this.state.update(s => ({ ...s, filters: EMPTY_SCHEDULE_FILTERS }));
   }
 
   setSearchTerm(term: string): void {
@@ -340,8 +343,7 @@ export class ScheduleStore {
       activeTab: 'grid',
       selectedAssignmentId: null,
       selectedCellDate: null,
-      filterPersonnelId: null,
-      filterDeviceId: null,
+      filters: EMPTY_SCHEDULE_FILTERS,
       searchTerm: '',
       dirty: false,
       generating: false,

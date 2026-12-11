@@ -30,7 +30,7 @@ describe('ScheduleStore — roster rows', () => {
   it('applies the personnel filter to the roster', () => {
     const store = new ScheduleStore();
     store.setRoster(roster);
-    store.setFilterPersonnel('p-1');
+    store.setFilters({ personnelIds: ['p-1'], deviceIds: [], shiftTypes: [], status: null, hasConflict: null, qualification: null });
 
     expect(store.filteredRoster().map(p => p.id)).toEqual(['p-1']);
   });

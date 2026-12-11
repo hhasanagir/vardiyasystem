@@ -1,4 +1,4 @@
-import { Component, output, signal, ChangeDetectionStrategy, inject, OnDestroy } from '@angular/core';
+import { Component, output, linkedSignal, ChangeDetectionStrategy, inject, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
 import { ScheduleStore } from '../../store/schedule.store';
@@ -16,7 +16,9 @@ export class SearchInputComponent implements OnDestroy {
   private readonly search$ = new Subject<string>();
   private readonly destroy$ = new Subject<void>();
 
-  readonly searchTerm = signal('');
+  // Mirrors the store so a restored view state (from persisted filters) shows
+  // in the box, while local typing stays responsive until the debounce commits.
+  readonly searchTerm = linkedSignal(() => this.store.searchTerm());
   readonly searchChange = output<string>();
 
   constructor() {
