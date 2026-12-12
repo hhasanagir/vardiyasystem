@@ -45,6 +45,7 @@ import {
   lastDateOfMonth,
   rangeAssignSummary,
 } from '../../utils/range-assign';
+import { leaveTypeLabel } from '../../utils/availability';
 import type { BulkUpdateChanges } from '../../utils/bulk-edit';
 import type { ScheduleFilters } from '../../models/filter.models';
 import {
@@ -97,6 +98,8 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
   private capacityRequestSeq = 0;
   private rosterUnitId: string | null = null;
   private rosterRequestSeq = 0;
+  private leaveUnitId: string | null = null;
+  private leaveRequestSeq = 0;
 
   /**
    * Faz 3 — keep the capacity report in sync with the current schedule. Every
@@ -128,6 +131,23 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
     if (unitId === this.rosterUnitId) return;
     this.rosterUnitId = unitId;
     this.loadRoster(unitId);
+  });
+
+  /**
+   * Faz 3 — approved leave is a read-only grid overlay. It is loaded per unit
+   * and filtered to the visible month inside the store.
+   */
+  private readonly leaveSync = effect(() => {
+    const unitId = this.store.schedule()?.unitId ?? null;
+    if (!unitId) {
+      this.leaveUnitId = null;
+      this.leaveRequestSeq++;
+      this.store.setLeaveRequests([]);
+      return;
+    }
+    if (unitId === this.leaveUnitId) return;
+    this.leaveUnitId = unitId;
+    this.loadLeaveRequests(unitId);
   });
 
   @ViewChild('generateDialog') generateDialog!: GenerateDialogComponent;
@@ -180,6 +200,7 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
       startDate: this.rangeStart(),
       endDate: this.rangeEnd(),
       shiftType: this.quickAssignShift(),
+      leaveDates: this.leaveDatesFor(target.personnelId),
     }, schedule.assignments);
   });
   readonly rangeSummary = computed(() => rangeAssignSummary(this.rangePreview()));
@@ -350,6 +371,23 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
       });
   }
 
+  private loadLeaveRequests(unitId: string): void {
+    const seq = ++this.leaveRequestSeq;
+    this.api
+      .listLeaveRequests()
+      .pipe(catchError(() => of([])))
+      .subscribe((leaves) => {
+        if (seq !== this.leaveRequestSeq) return;
+        if (this.store.schedule()?.unitId !== unitId) return;
+        this.store.setLeaveRequests(leaves);
+      });
+  }
+
+  private leaveDatesFor(personnelId: string): Set<string> {
+    const dates = this.store.approvedLeaveIndex().get(personnelId);
+    return new Set(dates ? dates.keys() : []);
+  }
+
   private loadCapacity(scheduleId: string): void {
     const seq = ++this.capacityRequestSeq;
     this.store.setCapacityLoading(true);
@@ -493,6 +531,14 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
   onCellClick(cell: QuickAssignCell): void {
     this.store.selectCell(cell.date);
     if (!this.store.isEditable() || !this.store.scheduleId()) return;
+    const leave = this.store.approvedLeaveIndex().get(cell.personnelId)?.get(cell.date);
+    if (leave) {
+      this.notification.info(
+        'İzin',
+        `${cell.personnelName} ${cell.date} tarihinde izinli: ${leaveTypeLabel(leave.type)}`,
+      );
+      return;
+    }
     this.quickAssign.set(cell);
     this.quickAssignShift.set(DEFAULT_QUICK_ASSIGN_SHIFT);
     this.quickAssignError.set(null);
@@ -580,6 +626,7 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
       startDate: this.rangeStart(),
       endDate: this.rangeEnd(),
       shiftType: this.quickAssignShift(),
+      leaveDates: this.leaveDatesFor(target.personnelId),
     }, schedule.assignments);
 
     if (plan.invalidReason) {
@@ -591,7 +638,7 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const skipped = plan.skippedDates.length;
+    const skipped = plan.skippedDates.length + plan.leaveDates.length;
     this.cmdService.bulkAddAssignments(schedule.id, plan.payloads).pipe(
       tap(count => {
         this.notification.success(

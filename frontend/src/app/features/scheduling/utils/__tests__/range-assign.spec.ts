@@ -134,6 +134,22 @@ describe('range assign preview', () => {
     expect(plan.payloads).toEqual([]);
   });
 
+  it('skips approved leave days even when there is no assignment yet', () => {
+    const plan = buildRangeAssignPlan({
+      schedule,
+      person,
+      startDate: '2026-12-01',
+      endDate: '2026-12-03',
+      shiftType: 'day',
+      leaveDates: new Set(['2026-12-02']),
+    }, []);
+
+    expect(plan.assignDates).toEqual(['2026-12-01', '2026-12-03']);
+    expect(plan.leaveDates).toEqual(['2026-12-02']);
+    expect(plan.payloads).toHaveLength(2);
+    expect(rangeAssignSummary(plan)).toContain('1 gün izinli (atlanacak)');
+  });
+
   it('summarises added and skipped days', () => {
     const plan = buildRangeAssignPlan({
       schedule,
