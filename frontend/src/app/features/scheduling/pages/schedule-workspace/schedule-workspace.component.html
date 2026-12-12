@@ -144,8 +144,50 @@
           <div class="quick-assign-summary">
             <span class="quick-assign-title">Hızlı atama</span>
             <span class="quick-assign-person">{{ target.personnelName }}</span>
-            <span class="quick-assign-date">{{ target.date }}</span>
+            @if (quickAssignMode() === 'single') {
+              <span class="quick-assign-date">{{ target.date }}</span>
+            }
           </div>
+          <div class="quick-assign-modes" role="group" aria-label="Atama kapsamı">
+            <button
+              type="button"
+              class="quick-assign-mode"
+              [class.active]="quickAssignMode() === 'single'"
+              [attr.aria-pressed]="quickAssignMode() === 'single'"
+              (click)="openSingleAssign()"
+            >
+              Tek gün
+            </button>
+            <button
+              type="button"
+              class="quick-assign-mode"
+              [class.active]="quickAssignMode() === 'range'"
+              [attr.aria-pressed]="quickAssignMode() === 'range'"
+              (click)="openRangeAssign()"
+            >
+              Aralık
+            </button>
+          </div>
+          @if (quickAssignMode() === 'range') {
+            <label class="quick-assign-field" for="range-start">Başlangıç</label>
+            <input
+              id="range-start"
+              class="quick-assign-date-input"
+              type="date"
+              [value]="rangeStart()"
+              [disabled]="cmdService.executing()"
+              (change)="onRangeStartChange($event)"
+            />
+            <label class="quick-assign-field" for="range-end">Bitiş</label>
+            <input
+              id="range-end"
+              class="quick-assign-date-input"
+              type="date"
+              [value]="rangeEnd()"
+              [disabled]="cmdService.executing()"
+              (change)="onRangeEndChange($event)"
+            />
+          }
           <label class="quick-assign-field" for="quick-assign-shift">Vardiya</label>
           <select
             id="quick-assign-shift"
@@ -158,6 +200,16 @@
               <option [value]="shift.value">{{ shift.label }}</option>
             }
           </select>
+          @if (quickAssignMode() === 'range') {
+            <span
+              class="range-assign-summary"
+              [class.invalid]="rangePreview()?.invalidReason"
+              role="status"
+              aria-live="polite"
+            >
+              {{ rangeSummary() }}
+            </span>
+          }
           @if (quickAssignError()) {
             <div class="quick-assign-error" role="alert" aria-live="assertive">
               {{ quickAssignError() }}
@@ -167,8 +219,13 @@
             <button type="button" class="btn-secondary" [disabled]="cmdService.executing()" (click)="cancelQuickAssign()">
               İptal
             </button>
-            <button type="button" class="btn-primary" [disabled]="cmdService.executing()" (click)="submitQuickAssign()">
-              Ata
+            <button
+              type="button"
+              class="btn-primary"
+              [disabled]="cmdService.executing() || (quickAssignMode() === 'range' && !rangeCanApply())"
+              (click)="submitQuickAssign()"
+            >
+              {{ quickAssignMode() === 'range' ? 'Aralığı Ata' : 'Ata' }}
             </button>
           </div>
         </div>
