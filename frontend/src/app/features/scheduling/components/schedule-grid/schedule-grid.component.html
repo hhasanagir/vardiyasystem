@@ -42,6 +42,7 @@
               [class.today]="day.isToday"
               [class.focused]="focusedRow() === rowIdx && focusedCol() === colIdx"
               [class.addable]="isEditable && !getAssignment(row, day.date) && !getLeave(row, day.date)"
+              [class.empty-highlight]="highlightEmpty && !getAssignment(row, day.date) && !getLeave(row, day.date)"
               [class.on-leave]="!getAssignment(row, day.date) && !!getLeave(row, day.date)"
               [class.leave-conflict]="!!getAssignment(row, day.date) && !!getLeave(row, day.date)"
               role="gridcell"

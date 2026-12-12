@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AssignmentDTO, RosterMember } from '../../models';
-import { buildGridRows } from '../grid-utils';
+import { buildGridRows, countEmptySlots, getDaysInMonth } from '../grid-utils';
 
 function assignment(overrides: Partial<AssignmentDTO> = {}): AssignmentDTO {
   return {
@@ -96,5 +96,41 @@ describe('buildGridRows — roster seeding', () => {
 
     expect(rows[0].groupId).toBe('g-1');
     expect(rows[0].groupName).toBe('Tekniker');
+  });
+});
+
+describe('countEmptySlots', () => {
+  it('counts every unassigned person-day in the visible month', () => {
+    const days = getDaysInMonth(2026, 2);
+    const rows = buildGridRows(
+      [
+        assignment({ id: 'a-1', date: '2026-02-01' }),
+        assignment({ id: 'a-2', date: '2026-02-02' }),
+      ],
+      new Map(),
+      new Map(),
+      [person()],
+    );
+
+    expect(countEmptySlots(rows, days)).toBe(days.length - 2);
+  });
+
+  it('counts all days for a rostered person with no assignments', () => {
+    const days = getDaysInMonth(2026, 2);
+    const rows = buildGridRows([], new Map(), new Map(), [person()]);
+
+    expect(countEmptySlots(rows, days)).toBe(days.length);
+  });
+
+  it('is zero when every visible cell is filled', () => {
+    const days = getDaysInMonth(2026, 2);
+    const assignments = days.map((day, index) => assignment({ id: `a-${index}`, date: day.date }));
+    const rows = buildGridRows(assignments, new Map(), new Map(), [person()]);
+
+    expect(countEmptySlots(rows, days)).toBe(0);
+  });
+
+  it('returns zero for an empty grid', () => {
+    expect(countEmptySlots([], getDaysInMonth(2026, 2))).toBe(0);
   });
 });

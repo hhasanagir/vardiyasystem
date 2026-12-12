@@ -96,6 +96,18 @@
     <div class="toolbar-main">
       <app-view-switcher (viewChange)="onViewChange($event)" />
       <app-search-input />
+      @if (store.schedule() && viewMode() === 'grid' && !isMobile()) {
+        <button
+          type="button"
+          class="empty-toggle"
+          [class.active]="highlightEmpty()"
+          [attr.aria-pressed]="highlightEmpty()"
+          (click)="toggleEmptyHighlight()"
+        >
+          Boşlukları vurgula
+          <span class="empty-count">{{ emptySlotCount() }}</span>
+        </button>
+      }
     </div>
 
     @if (store.leaveDayCount() > 0) {
@@ -292,6 +304,7 @@
                 [selectedAssignmentId]="store.selectedAssignmentId()"
                 [selectedAssignmentIds]="store.selectedAssignmentIds()"
                 [isEditable]="store.isEditable()"
+                [highlightEmpty]="highlightEmpty()"
                 (assignmentClick)="onAssignmentClick($event)"
                 (assignmentToggle)="onAssignmentToggle($event)"
                 (cellClick)="onCellClick($event)"
@@ -305,6 +318,7 @@
                 [selectedAssignmentId]="store.selectedAssignmentId()"
                 [selectedAssignmentIds]="store.selectedAssignmentIds()"
                 [isEditable]="store.isEditable()"
+                [highlightEmpty]="highlightEmpty()"
                 (assignmentClick)="onAssignmentClick($event)"
                 (assignmentToggle)="onAssignmentToggle($event)"
                 (cellClick)="onCellClick($event)"

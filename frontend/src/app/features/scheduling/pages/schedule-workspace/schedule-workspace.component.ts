@@ -46,6 +46,7 @@ import {
   rangeAssignSummary,
 } from '../../utils/range-assign';
 import { leaveTypeLabel } from '../../utils/availability';
+import { buildGridRows, countEmptySlots, getDaysInMonth } from '../../utils/grid-utils';
 import type { BulkUpdateChanges } from '../../utils/bulk-edit';
 import type { ScheduleFilters } from '../../models/filter.models';
 import {
@@ -155,6 +156,23 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
 
   readonly viewMode = signal<ViewMode>('grid');
   readonly isMobile = signal(false);
+
+  /**
+   * Highlights unassigned person-days without changing coverage or writes. The
+   * count reflects the rows/columns currently visible after filters/search.
+   */
+  readonly highlightEmpty = signal(false);
+  readonly emptySlotCount = computed(() => {
+    const schedule = this.store.schedule();
+    if (!schedule) return 0;
+    const rows = buildGridRows(
+      this.store.filteredAssignments(),
+      new Map(),
+      new Map(),
+      this.store.filteredRoster(),
+    );
+    return countEmptySlots(rows, getDaysInMonth(schedule.year, schedule.month));
+  });
 
   private get viewStorage(): KeyValueStore | null {
     try {
@@ -332,6 +350,10 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
   onViewChange(view: ViewMode): void {
     this.viewMode.set(view);
     this.router.navigate([], { relativeTo: this.route, queryParams: { view }, queryParamsHandling: 'merge' });
+  }
+
+  toggleEmptyHighlight(): void {
+    this.highlightEmpty.update(value => !value);
   }
 
   onFilterChange(filters: ScheduleFilters): void {
