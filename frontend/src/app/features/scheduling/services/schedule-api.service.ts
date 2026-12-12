@@ -8,6 +8,7 @@ import type {
   ValidationResult,
   ScheduleCapacityReport,
   RosterMember,
+  LeaveRequestDTO,
 } from '../models';
 
 /** Real audited activity row returned by GET /schedules/activities (P2-16). */
@@ -56,6 +57,14 @@ export class ScheduleApiService {
     return this.api.get<RosterMember[]>('/personnel', {
       params: { unitId, isActive: 'true' },
     });
+  }
+
+  /**
+   * Organization-scoped leave rows. The workspace filters them to the visible
+   * unit/month; the endpoint has no unit parameter today.
+   */
+  listLeaveRequests(): Observable<LeaveRequestDTO[]> {
+    return this.api.get<LeaveRequestDTO[]>('/leave-requests');
   }
 
   addAssignment(

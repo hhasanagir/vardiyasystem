@@ -1,7 +1,8 @@
 import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, computed, inject, signal, ElementRef } from '@angular/core';
-import type { AssignmentDTO } from '../../models';
+import type { AssignmentDTO, LeaveRequestDTO } from '../../models';
 import { ScheduleStore } from '../../store/schedule.store';
 import { getDaysInMonth, buildGridRows, SHIFT_TYPE_LABELS, SHIFT_TYPE_COLORS, type GridDay, type GridRow } from '../../utils/grid-utils';
+import { leaveTypeLabel } from '../../utils/availability';
 import type { QuickAssignCell } from '../../utils/quick-assign';
 
 @Component({
@@ -106,6 +107,15 @@ export class ScheduleGridComponent {
     return this.conflictIds().has(assignment.personnelId);
   }
 
+  /** Approved leave covering this exact person/day, if any. Read-only overlay. */
+  getLeave(row: GridRow, date: string): LeaveRequestDTO | undefined {
+    return this.store.approvedLeaveIndex().get(row.personnelId)?.get(date);
+  }
+
+  getLeaveLabel(type: string): string {
+    return leaveTypeLabel(type);
+  }
+
   isMultiSelected(assignmentId: string): boolean {
     return this.selectedAssignmentIds.includes(assignmentId);
   }
@@ -120,8 +130,12 @@ export class ScheduleGridComponent {
 
   getAriaLabel(row: GridRow, day: GridDay): string {
     const assignment = this.getAssignment(row, day.date);
+    const leave = this.getLeave(row, day.date);
     if (assignment) {
-      return `${row.personnelName}, ${day.label} ${day.dayOfMonth}: ${this.getShiftLabel(assignment.shiftType)}${assignment.deviceCode ? ' - ' + assignment.deviceCode : ''}`;
+      return `${row.personnelName}, ${day.label} ${day.dayOfMonth}: ${this.getShiftLabel(assignment.shiftType)}${assignment.deviceCode ? ' - ' + assignment.deviceCode : ''}${leave ? ', izin gününde atama' : ''}`;
+    }
+    if (leave) {
+      return `${row.personnelName}, ${day.label} ${day.dayOfMonth}: ${this.getLeaveLabel(leave.type)}`;
     }
     return `${row.personnelName}, ${day.label} ${day.dayOfMonth}: Atanmamış`;
   }

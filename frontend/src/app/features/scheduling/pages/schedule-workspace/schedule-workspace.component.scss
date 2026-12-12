@@ -108,6 +108,12 @@
 }
 @keyframes save-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
 .save-label { line-height: 1; }
+.leave-legend {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 999px;
+  background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe;
+  font-size: 11px; font-weight: 600; white-space: nowrap;
+}
 .save-retry {
   padding: 1px 8px; margin-left: 2px;
   font-size: 10px; font-weight: 700;

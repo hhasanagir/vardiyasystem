@@ -18,6 +18,8 @@ export interface RangeAssignRequest {
   startDate: string;
   endDate: string;
   shiftType: string;
+  /** Approved leave dates for the person; those days are never written. */
+  leaveDates?: ReadonlySet<string>;
 }
 
 export interface RangeAssignPlan {
@@ -27,6 +29,8 @@ export interface RangeAssignPlan {
   assignDates: string[];
   /** Dates the person already has an assignment on, so the write is skipped. */
   skippedDates: string[];
+  /** Dates the person is on approved leave, so the write is skipped. */
+  leaveDates: string[];
   /** Payloads for `assignDates`, ready for the sequential add command. */
   payloads: Array<Omit<AssignmentDTO, 'id' | 'scheduleId'>>;
   /** Set when the requested range cannot be used; payloads stay empty. */
@@ -94,6 +98,7 @@ export function buildRangeAssignPlan(
     dates: [],
     assignDates: [],
     skippedDates: [],
+    leaveDates: [],
     payloads: [],
     invalidReason: null,
   };
@@ -122,11 +127,16 @@ export function buildRangeAssignPlan(
   const occupied = occupiedDatesForPerson(assignments, request.person.personnelId);
   const assignDates: string[] = [];
   const skippedDates: string[] = [];
+  const leaveDates: string[] = [];
   const payloads: RangeAssignPlan['payloads'] = [];
 
   for (const date of dates) {
     if (occupied.has(date)) {
       skippedDates.push(date);
+      continue;
+    }
+    if (request.leaveDates?.has(date)) {
+      leaveDates.push(date);
       continue;
     }
     assignDates.push(date);
@@ -137,7 +147,7 @@ export function buildRangeAssignPlan(
     }));
   }
 
-  return { dates, assignDates, skippedDates, payloads, invalidReason: null };
+  return { dates, assignDates, skippedDates, leaveDates, payloads, invalidReason: null };
 }
 
 export function toQuickAssignCell(person: RangeAssignPerson, date: string): QuickAssignCell {
@@ -156,6 +166,9 @@ export function rangeAssignSummary(plan: RangeAssignPlan | null): string {
   if (plan.invalidReason) return plan.invalidReason;
   if (plan.dates.length === 0) return 'Aralık seçin.';
   const parts = [`${plan.assignDates.length} gün eklenecek`];
+  if (plan.leaveDates.length > 0) {
+    parts.push(`${plan.leaveDates.length} gün izinli (atlanacak)`);
+  }
   if (plan.skippedDates.length > 0) {
     parts.push(`${plan.skippedDates.length} gün zaten dolu (atlanacak)`);
   }

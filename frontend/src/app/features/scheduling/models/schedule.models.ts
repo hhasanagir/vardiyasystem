@@ -51,6 +51,35 @@ export interface RosterMember {
   groupId: string | null;
 }
 
+export type LeaveRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type LeaveRequestType =
+  | 'ANNUAL'
+  | 'SICK'
+  | 'UNPAID'
+  | 'MATERNITY'
+  | 'PATERNITY'
+  | 'COMPASSIONATE';
+
+/**
+ * Approved leave rows are a read-only overlay on the schedule grid. They never
+ * create or move assignments; they only explain why a cell is unavailable.
+ */
+export interface LeaveRequestDTO {
+  id: string;
+  personnelId: string;
+  personnelName: string;
+  unit: string;
+  type: LeaveRequestType;
+  startDate: string;
+  endDate: string;
+  days: number;
+  reason: string;
+  status: LeaveRequestStatus;
+  submittedAt: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+}
+
 export interface ApprovalData {
   submittedBy: string | null;
   submittedAt: string | null;

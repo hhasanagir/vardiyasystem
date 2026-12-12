@@ -41,7 +41,9 @@
               [class.weekend]="day.isWeekend"
               [class.today]="day.isToday"
               [class.focused]="focusedRow() === rowIdx && focusedCol() === colIdx"
-              [class.addable]="isEditable && !getAssignment(row, day.date)"
+              [class.addable]="isEditable && !getAssignment(row, day.date) && !getLeave(row, day.date)"
+              [class.on-leave]="!getAssignment(row, day.date) && !!getLeave(row, day.date)"
+              [class.leave-conflict]="!!getAssignment(row, day.date) && !!getLeave(row, day.date)"
               role="gridcell"
               [attr.aria-label]="getAriaLabel(row, day)"
               [attr.aria-selected]="getAssignment(row, day.date)?.id === selectedAssignmentId || isMultiSelected(getAssignment(row, day.date)?.id ?? '')"
@@ -53,10 +55,11 @@
                   [class.selected]="assignment.id === selectedAssignmentId"
                   [class.multi-selected]="isMultiSelected(assignment.id)"
                   [class.conflict]="hasConflict(assignment)"
+                  [class.leave-conflict]="!!getLeave(row, day.date)"
                   [style.background]="getShiftColor(assignment.shiftType)"
                   [attr.aria-label]="getAssignmentAriaLabel(assignment)"
                   [attr.aria-pressed]="isMultiSelected(assignment.id)"
-                  title="Ctrl/Shift + tık ile çoklu seçim"
+                  [attr.title]="getLeave(row, day.date) ? 'İzin gününde atama: ' + getLeaveLabel(getLeave(row, day.date)!.type) : 'Ctrl/Shift + tık ile çoklu seçim'"
                   role="button"
                   [attr.tabindex]="focusedRow() === rowIdx && focusedCol() === colIdx ? 0 : -1"
                   (click)="onAssignmentClick($event, assignment.id)"
@@ -69,6 +72,10 @@
                     <div class="chip-time">{{ assignment.startTime }}-{{ assignment.endTime }}</div>
                   }
                 </div>
+              } @else if (getLeave(row, day.date); as leave) {
+                <span class="cell-leave" [attr.title]="getLeaveLabel(leave.type)">
+                  {{ getLeaveLabel(leave.type) }}
+                </span>
               } @else if (isEditable) {
                 <span class="cell-add" aria-hidden="true">+</span>
               }

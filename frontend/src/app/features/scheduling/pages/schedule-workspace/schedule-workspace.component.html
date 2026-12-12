@@ -98,6 +98,12 @@
       <app-search-input />
     </div>
 
+    @if (store.leaveDayCount() > 0) {
+      <span class="leave-legend" title="Plan döneminde onaylı izin günleri">
+        İzin {{ store.leaveDayCount() }} gün
+      </span>
+    }
+
     <!-- Save status (Faz 5): writes are immediate, so this confirms the
          persisted state and surfaces a failed write with a refresh action. -->
     @if (saveState(); as state) {

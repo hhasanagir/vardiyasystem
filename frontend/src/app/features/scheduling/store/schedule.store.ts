@@ -1,5 +1,5 @@
 import { Injectable, signal, computed } from '@angular/core';
-import type { Schedule, ValidationResult, FairnessResult, ConflictDTO, ScheduleError, ScheduleCapacityReport, RosterMember } from '../models';
+import type { Schedule, ValidationResult, FairnessResult, ConflictDTO, ScheduleError, ScheduleCapacityReport, RosterMember, LeaveRequestDTO } from '../models';
 import {
   EMPTY_SCHEDULE_FILTERS,
   hasFilterSelection,
@@ -7,6 +7,7 @@ import {
   type ScheduleFilters,
 } from '../models/filter.models';
 import { filterAssignments, filterRoster } from '../utils/grid-filters';
+import { buildLeaveDateIndex, countLeaveDays, type LeaveDateIndex } from '../utils/availability';
 
 export type ScheduleTab = 'grid' | 'conflicts' | 'validation' | 'fairness' | 'coverage' | 'capacity' | 'versions' | 'approval';
 
@@ -28,6 +29,7 @@ interface ScheduleState {
   capacityError: string | null;
   conflicts: ConflictDTO[];
   roster: RosterMember[];
+  leaveRequests: LeaveRequestDTO[];
   loading: boolean;
   error: string | null;
   activeError: ScheduleError | null;
@@ -56,6 +58,7 @@ export class ScheduleStore {
     capacityError: null,
     conflicts: [],
     roster: [],
+    leaveRequests: [],
     loading: false,
     error: null,
     activeError: null,
@@ -81,6 +84,22 @@ export class ScheduleStore {
   readonly capacityError = computed(() => this.state().capacityError);
   readonly conflicts = computed(() => this.state().conflicts);
   readonly roster = computed(() => this.state().roster);
+  readonly leaveRequests = computed(() => this.state().leaveRequests);
+
+  /**
+   * Read-only leave overlay for the visible period. Approved rows are expanded
+   * per person/day so the grid can paint a leave marker without any writes.
+   */
+  readonly approvedLeaveIndex = computed<LeaveDateIndex>(() => {
+    const schedule = this.state().schedule;
+    if (!schedule) return new Map();
+    return buildLeaveDateIndex(this.state().leaveRequests, {
+      unitId: schedule.unitId,
+      year: schedule.year,
+      month: schedule.month,
+    });
+  });
+  readonly leaveDayCount = computed(() => countLeaveDays(this.approvedLeaveIndex()));
   readonly loading = computed(() => this.state().loading);
   readonly error = computed(() => this.state().error);
   readonly activeError = computed(() => this.state().activeError);
@@ -227,6 +246,10 @@ export class ScheduleStore {
 
   setRoster(roster: RosterMember[]): void {
     this.state.update(s => ({ ...s, roster }));
+  }
+
+  setLeaveRequests(leaveRequests: LeaveRequestDTO[]): void {
+    this.state.update(s => ({ ...s, leaveRequests }));
   }
 
   setValidation(result: ValidationResult): void {
@@ -383,6 +406,7 @@ export class ScheduleStore {
       fairnessResult: null,
       conflicts: [],
       roster: [],
+      leaveRequests: [],
       loading: false,
       error: null,
       activeError: null,
