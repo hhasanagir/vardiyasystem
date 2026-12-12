@@ -132,6 +132,25 @@
 .quick-assign-person { font-weight: 600; color: #1e293b; }
 .quick-assign-date { color: #64748b; }
 .quick-assign-field { font-size: 11px; font-weight: 600; color: #64748b; }
+.quick-assign-modes {
+  display: inline-flex; padding: 2px; gap: 2px;
+  background: #eef2ff; border-radius: 6px;
+}
+.quick-assign-mode {
+  padding: 3px 9px; border: none; border-radius: 4px;
+  background: transparent; color: #475569;
+  font-size: 11px; font-weight: 600; cursor: pointer;
+}
+.quick-assign-mode.active { background: #6366f1; color: #fff; }
+.quick-assign-mode:hover:not(.active) { background: #e0e7ff; }
+.quick-assign-date-input {
+  padding: 3px 6px; border: 1px solid #cbd5e1; border-radius: 6px;
+  background: #fff; font-size: 12px; color: #1e293b;
+}
+.range-assign-summary {
+  flex-basis: 100%; font-size: 11px; font-weight: 500; color: #475569;
+}
+.range-assign-summary.invalid { color: #b91c1c; }
 .quick-assign-select {
   padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 6px;
   background: #fff; font-size: 12px;

@@ -50,6 +50,24 @@ export class ScheduleCommandService {
     );
   }
 
+  /**
+   * Adds several assignments one after another. Each add reloads the store and
+   * therefore uses the next expected version, so a range write cannot race its
+   * own optimistic-lock check. Emits the number of created assignments and
+   * aborts on the first failure.
+   */
+  bulkAddAssignments(
+    scheduleId: string,
+    payloads: ReadonlyArray<Omit<AssignmentDTO, 'id' | 'scheduleId'>>,
+  ): Observable<number> {
+    if (payloads.length === 0) return of(0);
+    return from(payloads).pipe(
+      concatMap(payload => this.addAssignment(scheduleId, payload)),
+      scan(count => count + 1, 0),
+      last(),
+    );
+  }
+
   overrideAssignment(
     scheduleId: string,
     dto: Omit<AssignmentDTO, 'id' | 'scheduleId'>,

@@ -8,6 +8,7 @@ import { ScheduleRealtimeService } from '../../services/schedule-realtime.servic
 import { OfflineGuard } from '../../services/offline-guard';
 import { ScheduleStore, type ScheduleTab } from '../../store/schedule.store';
 import { classifyHttpError } from '../../models';
+import type { Schedule } from '../../models';
 import { NotificationService } from '../../../../services/notification.service';
 import { RbacService } from '../../../../services/rbac.service';
 import { ScheduleToolbarComponent } from '../../components/schedule-toolbar/schedule-toolbar.component';
@@ -39,6 +40,11 @@ import {
   type QuickAssignCell,
 } from '../../utils/quick-assign';
 import { buildUndoTarget, type QuickAssignUndo } from '../../utils/quick-assign-undo';
+import {
+  buildRangeAssignPlan,
+  lastDateOfMonth,
+  rangeAssignSummary,
+} from '../../utils/range-assign';
 import type { BulkUpdateChanges } from '../../utils/bulk-edit';
 import type { ScheduleFilters } from '../../models/filter.models';
 import {
@@ -159,6 +165,28 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
   readonly quickAssignShift = signal<string>(DEFAULT_QUICK_ASSIGN_SHIFT);
   readonly quickAssignError = signal<string | null>(null);
   readonly quickAssignShifts = QUICK_ASSIGN_SHIFTS;
+
+  /** 'range' reuses the quick-assign panel to add one shift across many days. */
+  readonly quickAssignMode = signal<'single' | 'range'>('single');
+  readonly rangeStart = signal('');
+  readonly rangeEnd = signal('');
+  readonly rangePreview = computed(() => {
+    const target = this.quickAssign();
+    const schedule = this.store.schedule();
+    if (!target || !schedule) return null;
+    return buildRangeAssignPlan({
+      schedule,
+      person: target,
+      startDate: this.rangeStart(),
+      endDate: this.rangeEnd(),
+      shiftType: this.quickAssignShift(),
+    }, schedule.assignments);
+  });
+  readonly rangeSummary = computed(() => rangeAssignSummary(this.rangePreview()));
+  readonly rangeCanApply = computed(() => {
+    const plan = this.rangePreview();
+    return !!plan && !plan.invalidReason && plan.payloads.length > 0;
+  });
 
   readonly quickAssignUndo = signal<QuickAssignUndo | null>(null);
   private undoDismissTimer: ReturnType<typeof setTimeout> | null = null;
@@ -468,21 +496,49 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
     this.quickAssign.set(cell);
     this.quickAssignShift.set(DEFAULT_QUICK_ASSIGN_SHIFT);
     this.quickAssignError.set(null);
+    this.quickAssignMode.set('single');
+    this.rangeStart.set(cell.date);
+    const schedule = this.store.schedule();
+    this.rangeEnd.set(schedule ? lastDateOfMonth(schedule.year, schedule.month) : cell.date);
   }
 
   onQuickAssignShiftChange(event: Event): void {
     this.quickAssignShift.set((event.target as HTMLSelectElement).value);
   }
 
+  openRangeAssign(): void {
+    this.quickAssignError.set(null);
+    this.quickAssignMode.set('range');
+  }
+
+  openSingleAssign(): void {
+    this.quickAssignError.set(null);
+    this.quickAssignMode.set('single');
+  }
+
+  onRangeStartChange(event: Event): void {
+    this.rangeStart.set((event.target as HTMLInputElement).value);
+  }
+
+  onRangeEndChange(event: Event): void {
+    this.rangeEnd.set((event.target as HTMLInputElement).value);
+  }
+
   cancelQuickAssign(): void {
     this.quickAssign.set(null);
     this.quickAssignError.set(null);
+    this.quickAssignMode.set('single');
   }
 
   submitQuickAssign(): void {
     const target = this.quickAssign();
     const schedule = this.store.schedule();
     if (!target || !schedule) return;
+
+    if (this.quickAssignMode() === 'range') {
+      this.submitRangeAssign(target, schedule);
+      return;
+    }
 
     this.quickAssignError.set(null);
     const payload = buildQuickAssignPayload({
@@ -505,6 +561,46 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
       catchError(err => {
         // Keep the panel open and the grid untouched: a 409 is a rule outcome,
         // not a reason to hide the whole plan behind the workspace error state.
+        this.quickAssignError.set(toQuickAssignError(err));
+        return of(null);
+      }),
+    ).subscribe();
+  }
+
+  /**
+   * Writes the previewed range sequentially. Dates that already have an
+   * assignment for the same person were excluded by the preview, so this can
+   * never overwrite existing work; it only adds the free days.
+   */
+  private submitRangeAssign(target: QuickAssignCell, schedule: Schedule): void {
+    this.quickAssignError.set(null);
+    const plan = buildRangeAssignPlan({
+      schedule,
+      person: target,
+      startDate: this.rangeStart(),
+      endDate: this.rangeEnd(),
+      shiftType: this.quickAssignShift(),
+    }, schedule.assignments);
+
+    if (plan.invalidReason) {
+      this.quickAssignError.set(plan.invalidReason);
+      return;
+    }
+    if (plan.payloads.length === 0) {
+      this.notification.info('Aralık ataması', 'Seçilen aralıkta eklenecek boş gün yok.');
+      return;
+    }
+
+    const skipped = plan.skippedDates.length;
+    this.cmdService.bulkAddAssignments(schedule.id, plan.payloads).pipe(
+      tap(count => {
+        this.notification.success(
+          'Aralık ataması',
+          `${target.personnelName} için ${count} gün atandı${skipped > 0 ? `, ${skipped} gün atlandı` : ''}`,
+        );
+        this.cancelQuickAssign();
+      }),
+      catchError(err => {
         this.quickAssignError.set(toQuickAssignError(err));
         return of(null);
       }),
