@@ -33,6 +33,7 @@ interface ScheduleState {
   activeError: ScheduleError | null;
   activeTab: ScheduleTab;
   selectedAssignmentId: string | null;
+  selectedAssignmentIds: string[];
   selectedCellDate: string | null;
   filters: ScheduleFilters;
   searchTerm: string;
@@ -60,6 +61,7 @@ export class ScheduleStore {
     activeError: null,
     activeTab: 'grid',
     selectedAssignmentId: null,
+    selectedAssignmentIds: [],
     selectedCellDate: null,
     filters: EMPTY_SCHEDULE_FILTERS,
     searchTerm: '',
@@ -84,6 +86,8 @@ export class ScheduleStore {
   readonly activeError = computed(() => this.state().activeError);
   readonly activeTab = computed(() => this.state().activeTab);
   readonly selectedAssignmentId = computed(() => this.state().selectedAssignmentId);
+  readonly selectedAssignmentIds = computed(() => this.state().selectedAssignmentIds);
+  readonly selectedAssignmentCount = computed(() => this.state().selectedAssignmentIds.length);
   readonly selectedCellDate = computed(() => this.state().selectedCellDate);
   readonly filters = computed(() => this.state().filters);
   readonly searchTerm = computed(() => this.state().searchTerm);
@@ -192,16 +196,27 @@ export class ScheduleStore {
   readonly isBusy = computed(() => this.state().generating || this.state().publishing || this.state().loading);
 
   loadSchedule(schedule: Schedule): void {
-    this.state.update(s => ({
-      ...s,
-      schedule,
-      loading: false,
-      error: null,
-      activeError: null,
-      conflicts: [],
-      validationResult: null,
-      dirty: false,
-    }));
+    this.state.update(s => {
+      // Drop ids that no longer exist (e.g. after a bulk remove) so the bulk
+      // bar never shows a stale count. A partial payload (some callers/tests)
+      // keeps the current selection instead of wiping it.
+      let selectedAssignmentIds = s.selectedAssignmentIds;
+      if (Array.isArray(schedule.assignments)) {
+        const existing = new Set(schedule.assignments.map(a => a.id));
+        selectedAssignmentIds = s.selectedAssignmentIds.filter(id => existing.has(id));
+      }
+      return {
+        ...s,
+        schedule,
+        selectedAssignmentIds,
+        loading: false,
+        error: null,
+        activeError: null,
+        conflicts: [],
+        validationResult: null,
+        dirty: false,
+      };
+    });
   }
 
   loadSchedules(schedules: Schedule[]): void {
@@ -273,11 +288,37 @@ export class ScheduleStore {
   }
 
   selectAssignment(assignmentId: string | null): void {
-    this.state.update(s => ({ ...s, selectedAssignmentId: assignmentId }));
+    this.state.update(s => ({ ...s, selectedAssignmentId: assignmentId, selectedAssignmentIds: [] }));
   }
 
   selectCell(date: string | null): void {
     this.state.update(s => ({ ...s, selectedCellDate: date }));
+  }
+
+  /** Adds/removes one assignment from the bulk-edit selection. */
+  toggleAssignmentSelection(assignmentId: string): void {
+    this.state.update(s => {
+      const exists = s.selectedAssignmentIds.includes(assignmentId);
+      return {
+        ...s,
+        selectedAssignmentId: null,
+        selectedAssignmentIds: exists
+          ? s.selectedAssignmentIds.filter(id => id !== assignmentId)
+          : [...s.selectedAssignmentIds, assignmentId],
+      };
+    });
+  }
+
+  setAssignmentSelection(assignmentIds: readonly string[]): void {
+    this.state.update(s => ({
+      ...s,
+      selectedAssignmentId: null,
+      selectedAssignmentIds: Array.from(new Set(assignmentIds)),
+    }));
+  }
+
+  clearAssignmentSelection(): void {
+    this.state.update(s => ({ ...s, selectedAssignmentIds: [] }));
   }
 
   setFilters(filters: ScheduleFilters): void {
@@ -293,7 +334,12 @@ export class ScheduleStore {
   }
 
   clearSelection(): void {
-    this.state.update(s => ({ ...s, selectedAssignmentId: null, selectedCellDate: null }));
+    this.state.update(s => ({
+      ...s,
+      selectedAssignmentId: null,
+      selectedAssignmentIds: [],
+      selectedCellDate: null,
+    }));
   }
 
   setDirty(dirty: boolean): void {
@@ -342,6 +388,7 @@ export class ScheduleStore {
       activeError: null,
       activeTab: 'grid',
       selectedAssignmentId: null,
+      selectedAssignmentIds: [],
       selectedCellDate: null,
       filters: EMPTY_SCHEDULE_FILTERS,
       searchTerm: '',

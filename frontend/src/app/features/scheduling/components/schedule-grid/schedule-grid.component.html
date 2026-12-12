@@ -44,16 +44,19 @@
               [class.addable]="isEditable && !getAssignment(row, day.date)"
               role="gridcell"
               [attr.aria-label]="getAriaLabel(row, day)"
-              [attr.aria-selected]="getAssignment(row, day.date)?.id === selectedAssignmentId"
+              [attr.aria-selected]="getAssignment(row, day.date)?.id === selectedAssignmentId || isMultiSelected(getAssignment(row, day.date)?.id ?? '')"
               (click)="onCellClick(row, day)"
             >
               @if (getAssignment(row, day.date); as assignment) {
                 <div
                   class="assignment-chip"
                   [class.selected]="assignment.id === selectedAssignmentId"
+                  [class.multi-selected]="isMultiSelected(assignment.id)"
                   [class.conflict]="hasConflict(assignment)"
                   [style.background]="getShiftColor(assignment.shiftType)"
                   [attr.aria-label]="getAssignmentAriaLabel(assignment)"
+                  [attr.aria-pressed]="isMultiSelected(assignment.id)"
+                  title="Ctrl/Shift + tık ile çoklu seçim"
                   role="button"
                   [attr.tabindex]="focusedRow() === rowIdx && focusedCol() === colIdx ? 0 : -1"
                   (click)="onAssignmentClick($event, assignment.id)"
