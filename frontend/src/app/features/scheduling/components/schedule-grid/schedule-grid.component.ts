@@ -19,6 +19,7 @@ export class ScheduleGridComponent {
   @Input() selectedAssignmentId: string | null = null;
   @Input() selectedAssignmentIds: string[] = [];
   @Input() isEditable = false;
+  @Input() highlightEmpty = false;
 
   @Output() assignmentClick = new EventEmitter<string>();
   @Output() assignmentToggle = new EventEmitter<string>();

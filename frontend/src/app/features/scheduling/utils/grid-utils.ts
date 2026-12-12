@@ -96,6 +96,21 @@ export function getAssignmentForCell(row: GridRow, date: string, shiftType?: str
   return undefined;
 }
 
+/**
+ * Counts person-days without an assignment for the rows and columns currently
+ * visible. The grid uses this to tell the supervisor how many empty slots the
+ * "highlight empty" toggle will surface, without inventing coverage data.
+ */
+export function countEmptySlots(rows: readonly GridRow[], days: readonly GridDay[]): number {
+  let empty = 0;
+  for (const row of rows) {
+    for (const day of days) {
+      if (!getAssignmentForCell(row, day.date)) empty += 1;
+    }
+  }
+  return empty;
+}
+
 export const SHIFT_TYPES_WORK = ['day', 'morning', 'evening', 'night'] as const;
 export const SHIFT_TYPE_LABELS: Record<string, string> = {
   day: 'Gündüz',
