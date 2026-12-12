@@ -45,10 +45,14 @@
               [class.empty-highlight]="highlightEmpty && !getAssignment(row, day.date) && !getLeave(row, day.date)"
               [class.on-leave]="!getAssignment(row, day.date) && !!getLeave(row, day.date)"
               [class.leave-conflict]="!!getAssignment(row, day.date) && !!getLeave(row, day.date)"
+              [class.drop-target]="isDropTarget(row, day.date)"
               role="gridcell"
               [attr.aria-label]="getAriaLabel(row, day)"
               [attr.aria-selected]="getAssignment(row, day.date)?.id === selectedAssignmentId || isMultiSelected(getAssignment(row, day.date)?.id ?? '')"
               (click)="onCellClick(row, day)"
+              (dragover)="onDragOver($event, row, day)"
+              (dragleave)="onDragLeave(row, day)"
+              (drop)="onDrop($event, row, day)"
             >
               @if (getAssignment(row, day.date); as assignment) {
                 <div
@@ -57,13 +61,17 @@
                   [class.multi-selected]="isMultiSelected(assignment.id)"
                   [class.conflict]="hasConflict(assignment)"
                   [class.leave-conflict]="!!getLeave(row, day.date)"
+                  [class.dragging]="draggingAssignmentId() === assignment.id"
                   [style.background]="getShiftColor(assignment.shiftType)"
                   [attr.aria-label]="getAssignmentAriaLabel(assignment)"
                   [attr.aria-pressed]="isMultiSelected(assignment.id)"
-                  [attr.title]="getLeave(row, day.date) ? 'İzin gününde atama: ' + getLeaveLabel(getLeave(row, day.date)!.type) : 'Ctrl/Shift + tık ile çoklu seçim'"
+                  [attr.title]="getAssignmentTitle(row, day.date)"
+                  [draggable]="isEditable"
                   role="button"
                   [attr.tabindex]="focusedRow() === rowIdx && focusedCol() === colIdx ? 0 : -1"
                   (click)="onAssignmentClick($event, assignment.id)"
+                  (dragstart)="onDragStart($event, assignment)"
+                  (dragend)="onDragEnd()"
                 >
                   <div class="chip-shift">{{ getShiftLabel(assignment.shiftType) }}</div>
                   @if (assignment.deviceCode) {
