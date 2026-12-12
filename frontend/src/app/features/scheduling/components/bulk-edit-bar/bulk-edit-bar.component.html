@@ -1,0 +1,77 @@
+@if (count() > 0) {
+  <div class="bulk-edit-bar" role="region" aria-label="Toplu düzenleme">
+    <div class="bulk-head">
+      <span class="bulk-count">{{ count() }} atama seçili</span>
+      <button
+        type="button"
+        class="bulk-link"
+        [disabled]="executing || !hasVisibleAssignments()"
+        (click)="selectAll()"
+      >
+        Görünenlerin tümünü seç
+      </button>
+      <button type="button" class="bulk-link" [disabled]="executing" (click)="clearSelection()">
+        Temizle
+      </button>
+    </div>
+
+    @if (mode() === 'idle') {
+      <div class="bulk-actions">
+        <select
+          class="bulk-select"
+          aria-label="Toplu vardiya seçimi"
+          [value]="selectedShift()"
+          [disabled]="executing"
+          (change)="onShiftChange($any($event.target).value)"
+        >
+          @for (shift of shifts; track shift.value) {
+            <option [value]="shift.value">{{ shift.label }}</option>
+          }
+        </select>
+        <button type="button" class="btn-secondary" [disabled]="executing" (click)="openShiftPreview()">
+          Vardiya değiştir
+        </button>
+        <button type="button" class="btn-danger" [disabled]="executing" (click)="openRemovePreview()">
+          Sil
+        </button>
+      </div>
+    } @else if (mode() === 'shift') {
+      <div class="bulk-preview" role="status" aria-live="polite">
+        <span class="bulk-preview-text">
+          <strong>{{ previewChangedCount() }}</strong> / {{ count() }} atama
+          <strong>{{ shiftLabel() }}</strong> vardiyasına güncellenecek.
+          @if (preview()?.unchanged?.length) {
+            <em>{{ preview()!.unchanged.length }} atama zaten bu durumda.</em>
+          }
+        </span>
+        <div class="bulk-preview-actions">
+          <button type="button" class="btn-secondary" [disabled]="executing" (click)="cancelPreview()">
+            Vazgeç
+          </button>
+          <button
+            type="button"
+            class="btn-primary"
+            [disabled]="executing || previewChangedCount() === 0"
+            (click)="confirm()"
+          >
+            Uygula
+          </button>
+        </div>
+      </div>
+    } @else {
+      <div class="bulk-preview danger" role="alert">
+        <span class="bulk-preview-text">
+          <strong>{{ count() }}</strong> atama kalıcı olarak silinecek. Bu işlem geri alınamaz.
+        </span>
+        <div class="bulk-preview-actions">
+          <button type="button" class="btn-secondary" [disabled]="executing" (click)="cancelPreview()">
+            Vazgeç
+          </button>
+          <button type="button" class="btn-danger" [disabled]="executing" (click)="confirm()">
+            Sil
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+}

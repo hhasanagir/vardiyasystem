@@ -1,5 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, tap, catchError, throwError } from 'rxjs';
+import { Observable, tap, catchError, throwError, from, concatMap, scan, last, of } from 'rxjs';
 import { ScheduleApiService } from './schedule-api.service';
 import { ScheduleStore } from '../store/schedule.store';
 import type { Schedule, AssignmentDTO, ValidationResult } from '../models';
@@ -89,6 +89,35 @@ export class ScheduleCommandService {
       tap(schedule => this.store.loadSchedule(schedule)),
       tap(() => this._executing.set(false)),
       catchError(err => { this._executing.set(false); return throwError(() => err); }),
+    );
+  }
+
+  /**
+   * Applies one change to several assignments. The API is versioned per call, so
+   * the updates run sequentially through the existing command (each response
+   * reloads the store) instead of firing parallel requests with a stale version.
+   * Emits the number of assignments updated; the first failure aborts the run.
+   */
+  bulkUpdateAssignments(
+    scheduleId: string,
+    assignmentIds: readonly string[],
+    changes: Partial<Pick<AssignmentDTO, 'deviceId' | 'shiftType' | 'startTime' | 'endTime' | 'kind'>>,
+  ): Observable<number> {
+    if (assignmentIds.length === 0) return of(0);
+    return from(assignmentIds).pipe(
+      concatMap(id => this.updateAssignment(scheduleId, id, changes)),
+      scan(count => count + 1, 0),
+      last(),
+    );
+  }
+
+  /** Sequentially removes several assignments. Emits the number removed. */
+  bulkRemoveAssignments(scheduleId: string, assignmentIds: readonly string[]): Observable<number> {
+    if (assignmentIds.length === 0) return of(0);
+    return from(assignmentIds).pipe(
+      concatMap(id => this.removeAssignment(scheduleId, id)),
+      scan(count => count + 1, 0),
+      last(),
     );
   }
 

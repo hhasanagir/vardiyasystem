@@ -1,0 +1,132 @@
+.bulk-edit-bar {
+  position: sticky;
+  top: 0;
+  z-index: 18;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 8px 12px;
+  padding: 8px 12px;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  border-left: 3px solid #6366f1;
+  border-radius: 8px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+  font-size: 12px;
+  color: #1e293b;
+}
+
+.bulk-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bulk-count {
+  font-weight: 700;
+  color: #4338ca;
+}
+
+.bulk-link {
+  padding: 2px 6px;
+  border: none;
+  background: none;
+  color: #4338ca;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.bulk-link:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.bulk-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.bulk-select {
+  padding: 4px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 12px;
+}
+
+.bulk-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #fff;
+  border: 1px solid #e0e7ff;
+}
+
+.bulk-preview.danger {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+.bulk-preview-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.bulk-preview-text em {
+  color: #64748b;
+  font-style: normal;
+}
+
+.bulk-preview-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bulk-edit-bar .btn-secondary,
+.bulk-edit-bar .btn-primary,
+.bulk-edit-bar .btn-danger {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.bulk-edit-bar .btn-secondary {
+  background: #fff;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+
+.bulk-edit-bar .btn-primary {
+  background: #6366f1;
+  color: #fff;
+}
+
+.bulk-edit-bar .btn-danger {
+  background: #fff;
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+
+.bulk-edit-bar .btn-danger:hover:not(:disabled) {
+  background: #fee2e2;
+}
+
+.bulk-edit-bar button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

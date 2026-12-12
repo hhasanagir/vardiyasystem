@@ -130,6 +130,15 @@
 
   <div class="workspace-body">
     <div class="workspace-grid-area">
+      @if (store.selectedAssignmentCount() > 0 && store.isEditable()) {
+        <app-bulk-edit-bar
+          [executing]="cmdService.executing()"
+          (applyUpdate)="onBulkApplyUpdate($event)"
+          (applyRemove)="onBulkApplyRemove()"
+          (dismiss)="onBulkDismiss()"
+        />
+      }
+
       @if (quickAssign(); as target) {
         <div class="quick-assign-panel" role="dialog" aria-label="Hızlı vardiya atama">
           <div class="quick-assign-summary">
@@ -218,8 +227,10 @@
             @case ('grid') {
               <app-schedule-grid
                 [selectedAssignmentId]="store.selectedAssignmentId()"
+                [selectedAssignmentIds]="store.selectedAssignmentIds()"
                 [isEditable]="store.isEditable()"
                 (assignmentClick)="onAssignmentClick($event)"
+                (assignmentToggle)="onAssignmentToggle($event)"
                 (cellClick)="onCellClick($event)"
               />
             }
@@ -229,8 +240,10 @@
             @default {
               <app-schedule-grid
                 [selectedAssignmentId]="store.selectedAssignmentId()"
+                [selectedAssignmentIds]="store.selectedAssignmentIds()"
                 [isEditable]="store.isEditable()"
                 (assignmentClick)="onAssignmentClick($event)"
+                (assignmentToggle)="onAssignmentToggle($event)"
                 (cellClick)="onCellClick($event)"
               />
             }

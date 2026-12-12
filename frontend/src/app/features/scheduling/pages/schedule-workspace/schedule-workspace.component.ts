@@ -22,6 +22,7 @@ import { PublishDialogComponent } from '../../components/publish-dialog/publish-
 import { ConnectionIndicatorComponent } from '../../components/connection-indicator/connection-indicator.component';
 import { ViewSwitcherComponent, type ViewMode } from '../../components/view-switcher/view-switcher.component';
 import { FilterBarComponent } from '../../components/filter-bar/filter-bar.component';
+import { BulkEditBarComponent } from '../../components/bulk-edit-bar/bulk-edit-bar.component';
 import { SearchInputComponent } from '../../components/search-input/search-input.component';
 import { MobileDayViewComponent } from '../../components/mobile-day-view/mobile-day-view.component';
 import { PersonnelViewComponent } from '../../components/personnel-view/personnel-view.component';
@@ -38,6 +39,7 @@ import {
   type QuickAssignCell,
 } from '../../utils/quick-assign';
 import { buildUndoTarget, type QuickAssignUndo } from '../../utils/quick-assign-undo';
+import type { BulkUpdateChanges } from '../../utils/bulk-edit';
 import type { ScheduleFilters } from '../../models/filter.models';
 import {
   loadViewState,
@@ -64,6 +66,7 @@ import {
     ConnectionIndicatorComponent,
     ViewSwitcherComponent,
     FilterBarComponent,
+    BulkEditBarComponent,
     SearchInputComponent,
     MobileDayViewComponent,
     PersonnelViewComponent,
@@ -230,6 +233,7 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$),
       switchMap(params => {
         this.cancelQuickAssign();
+        this.store.clearAssignmentSelection();
         const unitId = params.get('unitId');
         const year = Number(params.get('year'));
         const month = Number(params.get('month'));
@@ -531,6 +535,40 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
       tap(() => this.notification.info('Geri alındı', `${undo.personnelName} ${undo.date} ataması kaldırıldı`)),
       catchError(err => { this.handleError(err, 'undo-quick-assign'); return of(null); }),
     ).subscribe();
+  }
+
+  onAssignmentToggle(assignmentId: string): void {
+    this.store.toggleAssignmentSelection(assignmentId);
+  }
+
+  onBulkApplyUpdate(changes: BulkUpdateChanges): void {
+    const scheduleId = this.store.scheduleId();
+    const ids = this.store.selectedAssignmentIds();
+    if (!scheduleId || ids.length === 0) return;
+    this.cmdService.bulkUpdateAssignments(scheduleId, ids, changes).pipe(
+      tap(count => {
+        this.store.clearAssignmentSelection();
+        this.notification.success('Toplu düzenleme', `${count} atama güncellendi`);
+      }),
+      catchError(err => { this.handleError(err, 'bulk-update'); return of(null); }),
+    ).subscribe();
+  }
+
+  onBulkApplyRemove(): void {
+    const scheduleId = this.store.scheduleId();
+    const ids = this.store.selectedAssignmentIds();
+    if (!scheduleId || ids.length === 0) return;
+    this.cmdService.bulkRemoveAssignments(scheduleId, ids).pipe(
+      tap(count => {
+        this.store.clearAssignmentSelection();
+        this.notification.info('Toplu silme', `${count} atama kaldırıldı`);
+      }),
+      catchError(err => { this.handleError(err, 'bulk-remove'); return of(null); }),
+    ).subscribe();
+  }
+
+  onBulkDismiss(): void {
+    this.store.clearAssignmentSelection();
   }
 
   onResolveConflict(action: 'reload' | 'compare' | 'keep'): void {

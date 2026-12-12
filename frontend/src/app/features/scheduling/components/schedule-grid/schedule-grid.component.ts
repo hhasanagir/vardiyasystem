@@ -16,9 +16,11 @@ export class ScheduleGridComponent {
   private readonly el = inject(ElementRef);
 
   @Input() selectedAssignmentId: string | null = null;
+  @Input() selectedAssignmentIds: string[] = [];
   @Input() isEditable = false;
 
   @Output() assignmentClick = new EventEmitter<string>();
+  @Output() assignmentToggle = new EventEmitter<string>();
   @Output() cellClick = new EventEmitter<QuickAssignCell>();
 
   readonly focusedRow = signal(-1);
@@ -104,6 +106,10 @@ export class ScheduleGridComponent {
     return this.conflictIds().has(assignment.personnelId);
   }
 
+  isMultiSelected(assignmentId: string): boolean {
+    return this.selectedAssignmentIds.includes(assignmentId);
+  }
+
   getShiftLabel(type: string): string {
     return SHIFT_TYPE_LABELS[type] ?? type;
   }
@@ -129,6 +135,13 @@ export class ScheduleGridComponent {
 
   onAssignmentClick(event: Event, assignmentId: string): void {
     event.stopPropagation();
+    const pointer = event as MouseEvent;
+    // Ctrl/Cmd/Shift-click toggles the bulk selection instead of selecting one.
+    if (pointer.ctrlKey || pointer.metaKey || pointer.shiftKey) {
+      event.preventDefault();
+      this.assignmentToggle.emit(assignmentId);
+      return;
+    }
     this.assignmentClick.emit(assignmentId);
   }
 
