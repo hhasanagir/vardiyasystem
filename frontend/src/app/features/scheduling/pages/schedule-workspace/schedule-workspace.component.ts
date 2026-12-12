@@ -46,6 +46,13 @@ import {
   rangeAssignSummary,
 } from '../../utils/range-assign';
 import { leaveTypeLabel } from '../../utils/availability';
+import {
+  buildMovePayload,
+  findAssignmentAt,
+  isSameGridCell,
+  moveSummary,
+  type AssignmentMoveTarget,
+} from '../../utils/move-assignment';
 import { buildGridRows, countEmptySlots, getDaysInMonth } from '../../utils/grid-utils';
 import type { BulkUpdateChanges } from '../../utils/bulk-edit';
 import type { ScheduleFilters } from '../../models/filter.models';
@@ -548,6 +555,41 @@ export class ScheduleWorkspaceComponent implements OnInit, OnDestroy {
   onAssignmentClick(assignmentId: string): void {
     this.store.selectAssignment(assignmentId);
     this.router.navigate([], { relativeTo: this.route, queryParams: { highlight: assignmentId }, queryParamsHandling: 'merge' });
+  }
+
+  /**
+   * Grid drag-drop move. The DDD update endpoint cannot change date/personnel,
+   * so the command creates the target row and only then removes the source. A
+   * rejected target (rule 409) therefore leaves the original assignment intact.
+   */
+  onAssignmentMove(event: { assignmentId: string; target: AssignmentMoveTarget }): void {
+    const schedule = this.store.schedule();
+    if (!schedule || !this.store.isEditable()) return;
+    const source = schedule.assignments.find(a => a.id === event.assignmentId);
+    if (!source || isSameGridCell(source, event.target)) return;
+
+    if (findAssignmentAt(schedule.assignments, event.target)) {
+      this.notification.info('Taşıma', 'Hedef hücre dolu. Önce oradaki atamayı kaldırın.');
+      return;
+    }
+    const leave = this.store.approvedLeaveIndex().get(event.target.personnelId)?.get(event.target.date);
+    if (leave) {
+      this.notification.info(
+        'İzin',
+        `${event.target.personnelName} ${event.target.date} tarihinde izinli: ${leaveTypeLabel(leave.type)}`,
+      );
+      return;
+    }
+
+    const payload = buildMovePayload(source, event.target);
+    const summary = moveSummary(source, event.target);
+    this.cmdService.moveAssignment(schedule.id, source.id, payload).pipe(
+      tap(() => this.notification.success('Taşıma', `${summary} taşındı`)),
+      catchError(err => {
+        this.notification.error('Taşıma', toQuickAssignError(err));
+        return of(null);
+      }),
+    ).subscribe();
   }
 
   onCellClick(cell: QuickAssignCell): void {

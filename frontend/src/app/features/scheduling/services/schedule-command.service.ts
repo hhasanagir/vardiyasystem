@@ -68,6 +68,21 @@ export class ScheduleCommandService {
     );
   }
 
+  /**
+   * Moves an assignment to another person/day without a backend date/personnel
+   * update: the target is created first, then the source is removed. Creating
+   * first means a rejected target (409) leaves the original row untouched.
+   */
+  moveAssignment(
+    scheduleId: string,
+    assignmentId: string,
+    payload: Omit<AssignmentDTO, 'id' | 'scheduleId'>,
+  ): Observable<Schedule> {
+    return this.addAssignment(scheduleId, payload).pipe(
+      concatMap(() => this.removeAssignment(scheduleId, assignmentId)),
+    );
+  }
+
   overrideAssignment(
     scheduleId: string,
     dto: Omit<AssignmentDTO, 'id' | 'scheduleId'>,

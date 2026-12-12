@@ -3,6 +3,7 @@ import type { AssignmentDTO, LeaveRequestDTO } from '../../models';
 import { ScheduleStore } from '../../store/schedule.store';
 import { getDaysInMonth, buildGridRows, SHIFT_TYPE_LABELS, SHIFT_TYPE_COLORS, type GridDay, type GridRow } from '../../utils/grid-utils';
 import { leaveTypeLabel } from '../../utils/availability';
+import type { AssignmentMoveTarget } from '../../utils/move-assignment';
 import type { QuickAssignCell } from '../../utils/quick-assign';
 
 @Component({
@@ -24,9 +25,13 @@ export class ScheduleGridComponent {
   @Output() assignmentClick = new EventEmitter<string>();
   @Output() assignmentToggle = new EventEmitter<string>();
   @Output() cellClick = new EventEmitter<QuickAssignCell>();
+  @Output() assignmentMove = new EventEmitter<{ assignmentId: string; target: AssignmentMoveTarget }>();
 
   readonly focusedRow = signal(-1);
   readonly focusedCol = signal(-1);
+  readonly dragSource = signal<AssignmentDTO | null>(null);
+  readonly dragOverKey = signal<string | null>(null);
+  readonly draggingAssignmentId = computed(() => this.dragSource()?.id ?? null);
 
   readonly days = computed(() => {
     const s = this.store.schedule();
@@ -158,6 +163,81 @@ export class ScheduleGridComponent {
       return;
     }
     this.assignmentClick.emit(assignmentId);
+  }
+
+  getAssignmentTitle(row: GridRow, date: string): string {
+    const leave = this.getLeave(row, date);
+    if (leave) return `İzin gününde atama: ${this.getLeaveLabel(leave.type)}`;
+    const parts = ['Ctrl/Shift + tık ile çoklu seçim'];
+    if (this.isEditable) parts.push('Sürükleyerek taşı');
+    return parts.join(' · ');
+  }
+
+  onDragStart(event: DragEvent, assignment: AssignmentDTO): void {
+    if (!this.isEditable) {
+      event.preventDefault();
+      return;
+    }
+    const transfer = event.dataTransfer;
+    if (transfer) {
+      transfer.effectAllowed = 'move';
+      transfer.setData('text/plain', assignment.id);
+    }
+    this.dragSource.set(assignment);
+  }
+
+  onDragOver(event: DragEvent, row: GridRow, day: GridDay): void {
+    const source = this.dragSource();
+    if (!this.isEditable || !source) return;
+    const valid = !this.getAssignment(row, day.date)
+      && !this.getLeave(row, day.date)
+      && !(source.personnelId === row.personnelId && source.date === day.date);
+    if (!valid) {
+      this.dragOverKey.set(null);
+      return;
+    }
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+    this.dragOverKey.set(`${row.personnelId}|${day.date}`);
+  }
+
+  onDragLeave(row: GridRow, day: GridDay): void {
+    if (this.dragOverKey() === `${row.personnelId}|${day.date}`) {
+      this.dragOverKey.set(null);
+    }
+  }
+
+  onDrop(event: DragEvent, row: GridRow, day: GridDay): void {
+    const source = this.dragSource();
+    this.resetDrag();
+    if (!this.isEditable || !source) return;
+    if (this.getAssignment(row, day.date) || this.getLeave(row, day.date)) return;
+    if (source.personnelId === row.personnelId && source.date === day.date) return;
+
+    event.preventDefault();
+    this.assignmentMove.emit({
+      assignmentId: source.id,
+      target: {
+        personnelId: row.personnelId,
+        personnelName: row.personnelName,
+        personnelType: row.personnelType,
+        groupId: row.groupId,
+        date: day.date,
+      },
+    });
+  }
+
+  onDragEnd(): void {
+    this.resetDrag();
+  }
+
+  isDropTarget(row: GridRow, date: string): boolean {
+    return this.dragOverKey() === `${row.personnelId}|${date}`;
+  }
+
+  private resetDrag(): void {
+    this.dragSource.set(null);
+    this.dragOverKey.set(null);
   }
 
   onCellClick(row: GridRow, day: GridDay): void {
