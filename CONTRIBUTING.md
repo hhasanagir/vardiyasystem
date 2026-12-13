@@ -17,8 +17,8 @@
 ## Code Standards
 
 - **TypeScript**: Strict mode enabled. Avoid `any` types — use proper interfaces.
-- **Frontend**: Angular 21 standalone components, signals, inline templates.
-- **Backend**: NestJS 10, Prisma ORM, class-validator DTOs.
+- **Frontend**: Angular 22 standalone components, signals, inline templates.
+- **Backend**: NestJS 12, Prisma 7, class-validator DTOs.
 - **Formatting**: Prettier with `printWidth: 100`, `singleQuote: true`.
 - **Commit messages**: Conventional Commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`).
 
@@ -36,3 +36,14 @@
 3. Ensure `npx tsc --noEmit` passes in both frontend and backend.
 4. All existing e2e tests must pass.
 5. Submit PR with a clear description of changes.
+6. Add one type label (`feature`, `bug`, `chore`, `documentation`, `security`) so the
+   release notes categorise the change. See [`docs/release-policy.md`](docs/release-policy.md).
+7. Merge only when the 14 required checks are green. `Coverage Report (advisory)` may be
+   red; it is recorded, not gating.
+
+## Releases
+
+Merging to `main` validates the tree but never publishes. A release requires pushing a
+`v<version>` tag (or dispatching the pipeline with `release: true`). The full contract,
+including version source, image tags and dependency-update rules, is in
+[`docs/release-policy.md`](docs/release-policy.md).

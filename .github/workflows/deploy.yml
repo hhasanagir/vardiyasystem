@@ -1,11 +1,27 @@
-name: Production Deployment
-run-name: "Deploy ${{ github.sha }} to production"
+name: Release Pipeline
+run-name: "Release pipeline for ${{ github.ref_name }} (${{ github.event_name }})"
 
+# Release policy (docs/release-policy.md):
+#   - push to main  -> validation only (lint, typecheck, build, tests, security,
+#                      manifest render). Nothing is published and no release is
+#                      created, so ordinary merges never mint a version.
+#   - push v*.*.*   -> the same validation chain, then image publish to GHCR and
+#                      a GitHub Release pinned to that tag.
+#   - workflow_dispatch with release=true -> the same publish path, tagged
+#                      v<package version>-<short sha> when the ref is a branch.
 on:
   push:
     branches: [main]
+    tags:
+      - "v*.*.*"
   workflow_dispatch:
     inputs:
+      release:
+        description: >-
+          Publish images and create the GitHub Release. Leave disabled to run
+          the full validation chain only.
+        type: boolean
+        default: false
       dry_run:
         description: >-
           Validate and render the entire release chain without building,
@@ -14,11 +30,11 @@ on:
         default: false
 
 concurrency:
-  group: deploy-production
+  group: release-production
   cancel-in-progress: false
 
 env:
-  NODE_VERSION: '22'
+  NODE_VERSION: "22"
   REGISTRY: ghcr.io
   IMAGE_TAG: ${{ github.sha }}
   # Prisma 7 reads the CLI datasource URL from backend/prisma.config.ts via
@@ -44,7 +60,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
+          cache: "npm"
           cache-dependency-path: ${{ matrix.workspace }}/package-lock.json
       - run: npm ci
         working-directory: ${{ matrix.workspace }}
@@ -131,7 +147,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
+          cache: "npm"
           cache-dependency-path: ${{ matrix.workspace }}/package-lock.json
       - run: npm ci
         working-directory: ${{ matrix.workspace }}
@@ -188,7 +204,9 @@ jobs:
     name: Build & Push Images
     runs-on: ubuntu-24.04
     needs: [release-dry-run, unit-tests, security-scan]
-    if: ${{ !inputs.dry_run }}
+    # Publishing is opt-in: a tag push or an explicit workflow_dispatch with
+    # release=true. A plain main push must never write to the registry.
+    if: ${{ !inputs.dry_run && (github.ref_type == 'tag' || inputs.release == true) }}
     permissions:
       contents: read
       packages: write
@@ -217,9 +235,10 @@ jobs:
             # full SHA (ghcr.io/.../backend:<github.sha>); publish it explicitly
             # so the pull and the push address the same tag.
             type=sha,prefix=,format=long
-            type=ref,event=branch
+            # Tag pushes publish the release version (v1.4.0 -> 1.4.0).
             type=semver,pattern={{version}}
-            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+            # latest only moves on a real release, never on a main push.
+            type=raw,value=latest,enable=${{ github.ref_type == 'tag' || inputs.release == true }}
       - name: Build and push
         uses: docker/build-push-action@v7
         with:
@@ -249,7 +268,7 @@ jobs:
     name: Integration Test (Production Stack)
     runs-on: ubuntu-24.04
     needs: [docker-build-push]
-    if: ${{ !inputs.dry_run }}
+    if: ${{ !inputs.dry_run && (github.ref_type == 'tag' || inputs.release == true) }}
     steps:
       - uses: actions/checkout@v7
       - name: Create deployment environment
@@ -281,7 +300,7 @@ jobs:
         env:
           # Environment-sensitive checks need a real deployment target; every
           # repository-local invariant is still enforced.
-          SKIP_ENVIRONMENT_CHECKS: '1'
+          SKIP_ENVIRONMENT_CHECKS: "1"
       - name: Start production stack
         run: |
           docker compose -f docker-compose.prod.yml up -d --no-build \
@@ -346,7 +365,7 @@ jobs:
     name: Create GitHub Release
     runs-on: ubuntu-24.04
     needs: [integration-test, docker-build-push]
-    if: ${{ !inputs.dry_run }}
+    if: ${{ !inputs.dry_run && (github.ref_type == 'tag' || inputs.release == true) }}
     permissions:
       contents: write
     steps:
@@ -354,6 +373,35 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
+      - name: Verify the release commit is on main
+        # Only commits that passed the PR gate and landed on main may be
+        # released, whatever ref the workflow was dispatched from.
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "${GITHUB_SHA}" origin/main; then
+            echo "::error::${GITHUB_SHA} is not an ancestor of origin/main"
+            exit 1
+          fi
+      - name: Resolve release tag
+        # A v<version> tag is authoritative and must match the backend package
+        # version. A dispatch from a branch gets a unique, non-moving tag so it
+        # can never collide with the next real version tag.
+        id: release_tag
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./backend/package.json').version")"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            tag="${GITHUB_REF_NAME}"
+            if [ "${tag}" != "v${version}" ]; then
+              echo "::error::tag ${tag} does not match backend/package.json version v${version}"
+              exit 1
+            fi
+          else
+            tag="v${version}-$(printf '%s' "${GITHUB_SHA}" | cut -c1-12)"
+          fi
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "resolved release tag: ${tag}"
       - name: Generate changelog
         id: changelog
         uses: mikepenz/release-changelog-builder-action@v6
@@ -371,14 +419,11 @@ jobs:
             }
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Extract version
-        id: version
-        run: echo "version=$(node -p "require('./backend/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Create Release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: v${{ steps.version.outputs.version }}-${{ github.sha }}
-          name: "Release v${{ steps.version.outputs.version }}"
+          tag_name: ${{ steps.release_tag.outputs.tag }}
+          name: "Release ${{ steps.release_tag.outputs.tag }}"
           body: ${{ steps.changelog.outputs.changelog }}
           draft: false
           prerelease: false
