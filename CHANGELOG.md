@@ -20,7 +20,9 @@ All notable changes to this project will be documented in this file.
   `backend/package.json` (#177)
 - **Dependencies**: frontend patch batch — Angular 22.3.3, Capacitor 8.6.3, primeicons
   8.1.0, eslint 10.17.0, prettier 3.10.2, vitest 5.1.2 (#178); backend vitest 5.1.2 plus
-  `actions/setup-node@v7` and `actions/upload-artifact@v7` (#179)
+  `actions/setup-node@v7` and `actions/upload-artifact@v7` (#179); backend patch batch —
+  typescript-eslint 8.75.0, eslint-config-prettier 10.2.0, bullmq 6.7.14 (#198);
+  frontend patch batch — typescript-eslint 8.75.0, chart.js 4.6.3, zone.js 0.16.4 (#199)
 - **Dependabot**: patch/minor updates are grouped per workspace (vitest, eslint tooling,
   Capacitor, PrimeNG); Node base-image majors are ignored until a planned LTS move
 
