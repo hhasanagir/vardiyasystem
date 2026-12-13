@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- **Scheduling grid UX (Faz 3)**: quick assign, filter/view controls, undo, bulk edit,
+  multi-day range assignment, approved-leave overlay, empty-slot highlight with a visible
+  count, and drag-and-drop moves between empty cells (PRs #169–#176)
+- **Release policy** (`docs/release-policy.md`): validation-only pushes to `main`, explicit
+  release gates, PR label taxonomy, and dependency-update rules
+
+### Changed
+
+- **Release pipeline**: a `main` push no longer publishes images or a GitHub Release.
+  Publishing requires a `v<version>` tag or `workflow_dispatch` with `release: true`, the
+  released commit must be an ancestor of `main`, and a version tag must match
+  `backend/package.json` (#177)
+- **Dependencies**: frontend patch batch — Angular 22.3.3, Capacitor 8.6.3, primeicons
+  8.1.0, eslint 10.17.0, prettier 3.10.2, vitest 5.1.2 (#178); backend vitest 5.1.2 plus
+  `actions/setup-node@v7` and `actions/upload-artifact@v7` (#179)
+- **Dependabot**: patch/minor updates are grouped per workspace (vitest, eslint tooling,
+  Capacitor, PrimeNG); Node base-image majors are ignored until a planned LTS move
+
 ## [1.0.0] - 2026-06-29
 
 ### Added
