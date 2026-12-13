@@ -7,8 +7,10 @@ run-name: "Release pipeline for ${{ github.ref_name }} (${{ github.event_name }}
 #                      created, so ordinary merges never mint a version.
 #   - push v*.*.*   -> the same validation chain, then image publish to GHCR and
 #                      a GitHub Release pinned to that tag.
-#   - workflow_dispatch with release=true -> the same publish path, tagged
-#                      v<package version>-<short sha> when the ref is a branch.
+#   - workflow_dispatch from main with release=true -> the same publish path,
+#                      tagged v<package version>-<short sha>.
+# A release requested from any other ref fails in the release-guard job before
+# anything is built or pushed to the registry.
 on:
   push:
     branches: [main]
@@ -200,13 +202,45 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  release-guard:
+    name: Release Guard
+    runs-on: ubuntu-24.04
+    needs: [validate]
+    # Runs whenever a release was requested, even from a branch, so a bad ref
+    # fails loudly here instead of after images have been pushed.
+    if: ${{ !inputs.dry_run && (github.ref_type == 'tag' || inputs.release == true) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Verify the release commit is on main
+        # Only commits that passed the PR gate and landed on main may be
+        # released, whatever ref the workflow was dispatched from.
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "${GITHUB_SHA}" origin/main; then
+            echo "::error::${GITHUB_SHA} is not an ancestor of origin/main"
+            exit 1
+          fi
+      - name: Verify the version tag matches the package version
+        if: ${{ github.ref_type == 'tag' }}
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./backend/package.json').version")"
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match backend/package.json version v${version}"
+            exit 1
+          fi
+
   docker-build-push:
     name: Build & Push Images
     runs-on: ubuntu-24.04
-    needs: [release-dry-run, unit-tests, security-scan]
-    # Publishing is opt-in: a tag push or an explicit workflow_dispatch with
-    # release=true. A plain main push must never write to the registry.
-    if: ${{ !inputs.dry_run && (github.ref_type == 'tag' || inputs.release == true) }}
+    needs: [release-guard, release-dry-run, unit-tests, security-scan]
+    # Publishing is opt-in and branch-dispatches are rejected: a tag push, or an
+    # explicit workflow_dispatch from main with release=true. A plain main push
+    # must never write to the registry.
+    if: ${{ !inputs.dry_run && (github.ref_type == 'tag' || (inputs.release == true && github.ref == 'refs/heads/main')) }}
     permissions:
       contents: read
       packages: write
@@ -268,7 +302,7 @@ jobs:
     name: Integration Test (Production Stack)
     runs-on: ubuntu-24.04
     needs: [docker-build-push]
-    if: ${{ !inputs.dry_run && (github.ref_type == 'tag' || inputs.release == true) }}
+    if: ${{ !inputs.dry_run && (github.ref_type == 'tag' || (inputs.release == true && github.ref == 'refs/heads/main')) }}
     steps:
       - uses: actions/checkout@v7
       - name: Create deployment environment
@@ -365,7 +399,7 @@ jobs:
     name: Create GitHub Release
     runs-on: ubuntu-24.04
     needs: [integration-test, docker-build-push]
-    if: ${{ !inputs.dry_run && (github.ref_type == 'tag' || inputs.release == true) }}
+    if: ${{ !inputs.dry_run && (github.ref_type == 'tag' || (inputs.release == true && github.ref == 'refs/heads/main')) }}
     permissions:
       contents: write
     steps:
@@ -373,30 +407,17 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
-      - name: Verify the release commit is on main
-        # Only commits that passed the PR gate and landed on main may be
-        # released, whatever ref the workflow was dispatched from.
-        run: |
-          set -euo pipefail
-          git fetch --no-tags origin main
-          if ! git merge-base --is-ancestor "${GITHUB_SHA}" origin/main; then
-            echo "::error::${GITHUB_SHA} is not an ancestor of origin/main"
-            exit 1
-          fi
       - name: Resolve release tag
-        # A v<version> tag is authoritative and must match the backend package
-        # version. A dispatch from a branch gets a unique, non-moving tag so it
-        # can never collide with the next real version tag.
+        # The ref and version were already validated by release-guard, so this
+        # only names the release: a v<version> tag is authoritative, and a
+        # dispatch from main gets a unique, non-moving tag so it can never
+        # collide with the next real version tag.
         id: release_tag
         run: |
           set -euo pipefail
           version="$(node -p "require('./backend/package.json').version")"
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             tag="${GITHUB_REF_NAME}"
-            if [ "${tag}" != "v${version}" ]; then
-              echo "::error::tag ${tag} does not match backend/package.json version v${version}"
-              exit 1
-            fi
           else
             tag="v${version}-$(printf '%s' "${GITHUB_SHA}" | cut -c1-12)"
           fi
