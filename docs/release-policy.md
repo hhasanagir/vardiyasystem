@@ -18,13 +18,14 @@ contract that workflow enforces.
 
 ## Triggers
 
-| Event                                           | Validation chain             | GHCR push | GitHub Release |
-| ----------------------------------------------- | ---------------------------- | --------- | -------------- |
-| `push` to `main`                                | yes                          | no        | no             |
-| `push` of a `v*.*.*` tag                        | yes                          | yes       | yes            |
-| `workflow_dispatch` (`release: false`, default) | yes                          | no        | no             |
-| `workflow_dispatch` (`release: true`)           | yes                          | yes       | yes            |
-| `workflow_dispatch` (`dry_run: true`)           | yes (exits before any write) | no        | no             |
+| Event                                                 | Validation chain             | GHCR push | GitHub Release |
+| ----------------------------------------------------- | ---------------------------- | --------- | -------------- |
+| `push` to `main`                                      | yes                          | no        | no             |
+| `push` of a `v*.*.*` tag                              | yes                          | yes       | yes            |
+| `workflow_dispatch` (`release: false`, default)       | yes                          | no        | no             |
+| `workflow_dispatch` on `main` (`release: true`)       | yes                          | yes       | yes            |
+| `workflow_dispatch` on any other ref, `release: true` | fails at the guard           | no        | no             |
+| `workflow_dispatch` (`dry_run: true`)                 | yes (exits before any write) | no        | no             |
 
 The validation chain is: lint + typecheck + build (both workspaces), unit tests against a
 real Postgres/Redis, `audit-ci --critical` + gitleaks, and the manifest render gate
@@ -55,8 +56,12 @@ re-pushing a tag is allowed only before the release is created; the image tags a
 immutable per commit, so a re-run never overwrites another commit's image.
 
 A manual dispatch is the fallback when the tag cannot be pushed from a workstation. It
-produces the non-moving tag `v<version>-<short sha>`; the deployment chain addresses
-images by full SHA, so the two paths are interchangeable for a cluster rollout.
+must be dispatched from `main`. The `Release Guard` job rejects any release request whose
+commit is not an ancestor of `main` (a tag on an unmerged commit fails the same way), and
+the publish jobs are additionally gated on `github.ref == 'refs/heads/main'`, so a branch
+dispatch fails before anything is built or written to the registry. It produces the
+non-moving tag `v<version>-<short sha>`; the deployment chain addresses images by full
+SHA, so the two paths are interchangeable for a cluster rollout.
 
 ## Pull request labels
 
