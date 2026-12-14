@@ -82,8 +82,11 @@ import { validationSchema } from './config/env.config';
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
         const redisUrl = config.get<string>('REDIS_URL');
+        // RESP2 is pinned for the same reason as in EventBusModule: ioredis 6
+        // would otherwise negotiate RESP3, and the throttler path has no RESP3
+        // coverage.
         const storage = redisUrl
-          ? new ThrottlerStorageRedisService(new Redis(redisUrl))
+          ? new ThrottlerStorageRedisService(new Redis(redisUrl, { protocol: 2 }))
           : undefined;
         return {
           throttlers: [{ ttl: seconds(60), limit: config.get<number>('GLOBAL_THROTTLE_LIMIT', 200) }],

@@ -9,12 +9,23 @@ import { DeadLetterQueueService } from './dead-letter-queue.service';
 import { EventReplayService } from './event-replay.service';
 import { EventsConsumer } from './handlers/events.consumer';
 
+// ioredis 6 negotiates RESP3 by default. Nothing in this app is written or
+// tested against RESP3 reply shapes yet (BullMQ queues behind `connection`
+// below, the throttler storage scripts and the eval-based distributed lock all
+// assume RESP2), so the wire protocol stays pinned until RESP3 gets a dedicated
+// verification pass.
+const REDIS_OPTIONS = {
+  maxRetriesPerRequest: null,
+  enableReadyCheck: false,
+  protocol: 2,
+} as const;
+
 function createRedisProvider(configService: ConfigService): Redis {
   const redisUrl = configService.get<string>('REDIS_URL');
   if (redisUrl) {
-    return new Redis(redisUrl, { maxRetriesPerRequest: null, enableReadyCheck: false });
+    return new Redis(redisUrl, REDIS_OPTIONS);
   }
-  return new Redis({ host: 'localhost', port: 6379, maxRetriesPerRequest: null, enableReadyCheck: false });
+  return new Redis({ host: 'localhost', port: 6379, ...REDIS_OPTIONS });
 }
 
 const redisClientProvider: Provider = {
@@ -32,7 +43,9 @@ const redisClientProvider: Provider = {
       useFactory: (configService: ConfigService) => {
         const redisUrl = configService.get<string>('REDIS_URL');
         return {
-          connection: redisUrl ? { url: redisUrl } : { host: 'localhost', port: 6379 },
+          connection: redisUrl
+            ? { url: redisUrl, protocol: 2 }
+            : { host: 'localhost', port: 6379, protocol: 2 },
         };
       },
       inject: [ConfigService],
