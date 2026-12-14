@@ -30,7 +30,9 @@ All notable changes to this project will be documented in this file.
   gate baseline tightened from 4075 to 4048 errors (#217); backend runtime data-path majors —
   ioredis 6.1.1 with RESP2 pinned at every client (queues, throttler, locks) while RESP3
   verification stays separate (#219), cache-manager 7.2.9 where the only break is `get()`
-  returning `undefined` on a miss and no call site consumes it (#220)
+  returning `undefined` on a miss and no call site consumes it (#220); backend web-push 4.0.0 —
+  ESM-only package loaded through Node 22's `require(esm)`, same named exports so no service
+  code changed (#222)
 - **Dependabot**: patch/minor updates are grouped per workspace (vitest, eslint tooling,
   Capacitor, PrimeNG); Node base-image majors are ignored until a planned LTS move
 
