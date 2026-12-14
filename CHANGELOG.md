@@ -22,7 +22,10 @@ All notable changes to this project will be documented in this file.
   8.1.0, eslint 10.17.0, prettier 3.10.2, vitest 5.1.2 (#178); backend vitest 5.1.2 plus
   `actions/setup-node@v7` and `actions/upload-artifact@v7` (#179); backend patch batch —
   typescript-eslint 8.75.0, eslint-config-prettier 10.2.0, bullmq 6.7.14 (#198);
-  frontend patch batch — typescript-eslint 8.75.0, chart.js 4.6.3, zone.js 0.16.4 (#199)
+  frontend patch batch — typescript-eslint 8.75.0, chart.js 4.6.3, zone.js 0.16.4 (#199);
+  OpenTelemetry family unified on 0.302 — sdk-node/exporter/instrumentations, resources
+  3.1.2, auto-instrumentations 0.84.1 (#210); backend patch batch — firebase-admin 14.6.0,
+  prettier 3.10.3 (#211); frontend jsdom 31.3.0 (#212)
 - **Dependabot**: patch/minor updates are grouped per workspace (vitest, eslint tooling,
   Capacitor, PrimeNG); Node base-image majors are ignored until a planned LTS move
 
