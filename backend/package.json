@@ -42,7 +42,7 @@
     "@opentelemetry/auto-instrumentations-node": "^0.83.1",
     "@opentelemetry/exporter-trace-otlp-http": "^0.301.2",
     "@opentelemetry/instrumentation-nestjs-core": "^0.72.1",
-    "@opentelemetry/instrumentation-socket.io": "^0.72.0",
+    "@opentelemetry/instrumentation-socket.io": "^0.73.1",
     "@opentelemetry/resources": "^3.1.1",
     "@opentelemetry/sdk-node": "^0.301.2",
     "@opentelemetry/semantic-conventions": "^1.45.0",
