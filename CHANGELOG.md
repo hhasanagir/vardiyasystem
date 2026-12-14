@@ -27,7 +27,10 @@ All notable changes to this project will be documented in this file.
   3.1.2, auto-instrumentations 0.84.1 (#210); backend patch batch — firebase-admin 14.6.0,
   prettier 3.10.3 (#211); frontend jsdom 31.3.0 (#212); backend `@types/node` 22.20.8 (#215);
   backend ESLint 10 migration — eslint 10.17.0, `@eslint/js` 10.0.1, globals 17.15.0, lint
-  gate baseline tightened from 4075 to 4048 errors (#217)
+  gate baseline tightened from 4075 to 4048 errors (#217); backend runtime data-path majors —
+  ioredis 6.1.1 with RESP2 pinned at every client (queues, throttler, locks) while RESP3
+  verification stays separate (#219), cache-manager 7.2.9 where the only break is `get()`
+  returning `undefined` on a miss and no call site consumes it (#220)
 - **Dependabot**: patch/minor updates are grouped per workspace (vitest, eslint tooling,
   Capacitor, PrimeNG); Node base-image majors are ignored until a planned LTS move
 
