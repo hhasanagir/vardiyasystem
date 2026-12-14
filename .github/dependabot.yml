@@ -41,6 +41,14 @@ updates:
         update-types:
           - minor
           - patch
+      # The tracing packages must move as one coherent family: bumping sdk-node
+      # without the exporters duplicates the whole exporter tree in the lockfile.
+      opentelemetry:
+        patterns:
+          - '@opentelemetry/*'
+        update-types:
+          - minor
+          - patch
       # Patch/minor dev tooling arrives as one reviewable PR instead of five.
       # Majors stay individual: they need a migration note per
       # docs/release-policy.md.
@@ -58,6 +66,7 @@ updates:
           - 'globals'
           - 'eslint-config-prettier'
           - 'eslint-plugin-prettier'
+          - 'prettier'
         update-types:
           - minor
           - patch
@@ -66,6 +75,10 @@ updates:
         update-types:
           - version-update:semver-major
       - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
+      # Typings follow the runtime Node line the CI pins, same as the base image.
+      - dependency-name: '@types/node'
         update-types:
           - version-update:semver-major
 
@@ -97,6 +110,7 @@ updates:
         patterns:
           - '@vitest/*'
           - 'vitest'
+          - 'jsdom'
           - 'playwright'
           - '@playwright/*'
         update-types:

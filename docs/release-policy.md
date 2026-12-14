@@ -83,6 +83,9 @@ automatically from `.github/dependabot.yml`.
 ## Dependency updates
 
 - Patch and minor updates are batched per workspace and merged through the normal PR gate.
+- Packages that must move as a coherent family — OpenTelemetry, Angular, NestJS, Prisma,
+  PrimeNG, Capacitor and the test tooling — are grouped in `.github/dependabot.yml` so a
+  partial bump cannot land on its own. The lockfile diff is reviewed as one slice.
 - Major updates are not merged on green tests alone. They need a short migration note in
   the PR (breaking changes read, affected call sites listed) and are scheduled as their own
   slice.
