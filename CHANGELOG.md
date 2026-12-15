@@ -32,7 +32,8 @@ All notable changes to this project will be documented in this file.
   verification stays separate (#219), cache-manager 7.2.9 where the only break is `get()`
   returning `undefined` on a miss and no call site consumes it (#220); backend web-push 4.0.0 —
   ESM-only package loaded through Node 22's `require(esm)`, same named exports so no service
-  code changed (#222)
+  code changed (#222); backend pdfkit 0.21.0 — `require` condition preserved, generated
+  report content stream byte-identical to 0.20.2 (#224)
 - **Dependabot**: patch/minor updates are grouped per workspace (vitest, eslint tooling,
   Capacitor, PrimeNG); Node base-image majors are ignored until a planned LTS move
 
