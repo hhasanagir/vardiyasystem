@@ -1,4 +1,4 @@
-# Manual native validation for PR-1 security remediation.
+# Manual native validation for Capacitor / native platform changes.
 #
 # This workflow is intentionally workflow_dispatch-only: it prepares an auditable
 # JDK 21 / Xcode 26 validation path without changing any existing required PR gate.
@@ -44,7 +44,7 @@ jobs:
         run: |
           java -version 2>&1 | tee java-version.txt
           java -version 2>&1 | grep -q 'version "21' || {
-            echo "JDK 21 is required by the Capacitor 8 Android plugins"
+            echo "JDK 21 is required by the Capacitor Android plugins"
             exit 1
           }
 
@@ -141,7 +141,7 @@ jobs:
           xcodebuild -version
           XCODE_MAJOR="$(xcodebuild -version | awk '/^Xcode/ {split($2, v, "."); print v[1]}')"
           if [ -z "$XCODE_MAJOR" ] || [ "$XCODE_MAJOR" -lt 26 ]; then
-            echo "Capacitor 8 requires Xcode 26.0 or newer"
+            echo "Capacitor requires Xcode 26.0 or newer"
             exit 1
           fi
 
