@@ -61,7 +61,8 @@ jobs:
         run: |
           yes | sdkmanager --licenses > /dev/null
           # Capacitor 9 / AGP 9.4.1 target API 37 (compileSdk/targetSdk 37).
-          sdkmanager "platforms;android-37" "build-tools;37.0.0"
+          # From API 37 the SDK platform package is published as "android-37.0", not "android-37".
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
 
       - name: Install frontend dependencies
         run: npm ci
