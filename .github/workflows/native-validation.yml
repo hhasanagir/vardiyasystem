@@ -23,7 +23,7 @@ env:
 
 jobs:
   android:
-    name: Android (JDK 21 / Gradle 8.14.3)
+    name: Android (JDK 21 / Gradle 9.8.2)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -60,7 +60,8 @@ jobs:
       - name: Install required Android SDK packages
         run: |
           yes | sdkmanager --licenses > /dev/null
-          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          # Capacitor 9 / AGP 9.4.1 target API 37 (compileSdk/targetSdk 37).
+          sdkmanager "platforms;android-37" "build-tools;37.0.0"
 
       - name: Install frontend dependencies
         run: npm ci
