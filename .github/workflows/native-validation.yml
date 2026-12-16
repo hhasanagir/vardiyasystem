@@ -17,7 +17,8 @@ permissions:
   contents: read
 
 env:
-  NODE_VERSION: '22'
+  # Capacitor 9 CLI requires Node >= 24 (see PR #228 native validation run 49888594420).
+  NODE_VERSION: '24'
   JAVA_VERSION: '21'
 
 jobs:
