@@ -38,7 +38,14 @@ All notable changes to this project will be documented in this file.
   kept exceljs on the same resolved version (#226); backend helmet 9.0.0 — existing CSP/HSTS/
   referrer config already compatible with stricter validation, no app code changed (#229);
   backend bcrypt 6.0.0 — prebuildify binaries (node-pre-gyp tree removed), hash/compare API
-  unchanged, real roundtrip smoke verified (#231)
+  unchanged, real roundtrip smoke verified (#231); frontend Capacitor 9.2.0 — native projects
+  migrated to AGP 9.4.1 / Gradle 9.8.2 / API 37 (Android) and iOS 16 with a SwiftUI entry
+  point and Swift Package Manager; Android and iOS builds validated in CI, no signing or
+  publishing (#228)
+- **CI reliability**: base and service images now resolve through AWS Public ECR's official
+  `docker/library/*` mirror and BuildKit through `public.ecr.aws/vend/moby/buildkit` after
+  Docker Hub auth/rate-limit failures; the release preflight recognizes mirrored Node base
+  images and allows Node 24 in the tooling-only native validation workflow (#233)
 - **Dependabot**: patch/minor updates are grouped per workspace (vitest, eslint tooling,
   Capacitor, PrimeNG); Node base-image majors are ignored until a planned LTS move
 
