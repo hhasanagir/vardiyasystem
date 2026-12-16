@@ -58,7 +58,10 @@ const CHECKS = [
     for (const df of ['backend/Dockerfile', 'frontend/Dockerfile']) {
       if (!has(root, df)) continue;
       const text = stripBom(read(root, df));
-      const versions = [...text.matchAll(/FROM\s+node:([\d.]+)/g)].map((m) => m[1]);
+      // Accept either the Docker Hub short name or a registry-mirrored path
+      // (e.g. public.ecr.aws/docker/library/node:22-alpine). Version extraction
+      // stays strict: a different Node major still fails the gate.
+      const versions = [...text.matchAll(/FROM\s+(?:[^\s/]+\/)*node:([\d.]+)/g)].map((m) => m[1]);
       for (const v of versions) {
         if (v !== nvmrc) failures.push(`${df} builds on node:${v}, .nvmrc says ${nvmrc}`);
       }
