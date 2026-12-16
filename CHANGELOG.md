@@ -35,7 +35,10 @@ All notable changes to this project will be documented in this file.
   code changed (#222); backend pdfkit 0.21.0 — `require` condition preserved, generated
   report content stream byte-identical to 0.20.2 (#224); backend uuid 14.0.3 — ESM-only
   package loaded through Node 22's `require(esm)`, same `v4` named export, `uuid` override
-  kept exceljs on the same resolved version (#226)
+  kept exceljs on the same resolved version (#226); backend helmet 9.0.0 — existing CSP/HSTS/
+  referrer config already compatible with stricter validation, no app code changed (#229);
+  backend bcrypt 6.0.0 — prebuildify binaries (node-pre-gyp tree removed), hash/compare API
+  unchanged, real roundtrip smoke verified (#231)
 - **Dependabot**: patch/minor updates are grouped per workspace (vitest, eslint tooling,
   Capacitor, PrimeNG); Node base-image majors are ignored until a planned LTS move
 
