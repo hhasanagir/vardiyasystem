@@ -255,6 +255,19 @@ test('node-version: a Dockerfile on a different base is caught', () => {
   }
 });
 
+test('node-version: registry-mirrored node base images are recognized', () => {
+  const root = makeFixture({
+    'backend/Dockerfile':
+      'FROM public.ecr.aws/docker/library/node:22-alpine AS builder\nFROM public.ecr.aws/docker/library/node:22-alpine\n',
+    'frontend/Dockerfile': 'FROM public.ecr.aws/docker/library/node:22-alpine\n',
+  });
+  try {
+    assert.deepEqual(failsOn(root, 'node-version'), []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('compose-prod-images: a :latest fallback is rejected', () => {
   const root = makeFixture({
     'docker-compose.prod.yml':

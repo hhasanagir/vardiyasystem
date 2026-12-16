@@ -2,7 +2,7 @@
 # Multi-stage: builder → nginx
 # Serves pre-built Angular SPA with custom nginx config
 
-FROM node:22-alpine AS builder
+FROM public.ecr.aws/docker/library/node:22-alpine AS builder
 
 LABEL stage="builder"
 LABEL org.opencontainers.image.description="VardiyaOS Frontend — build stage"
@@ -18,7 +18,7 @@ RUN npm run build -- --configuration production && \
     rm -rf /root/.npm /tmp/* /app/node_modules
 
 # Stage 2: Serve with nginx
-FROM nginx:1.31-alpine
+FROM public.ecr.aws/docker/library/nginx:1.31-alpine
 
 LABEL vendor="VardiyaOS"
 LABEL org.opencontainers.image.title="VardiyaOS Frontend"
@@ -26,7 +26,7 @@ LABEL org.opencontainers.image.description="Radyoloji Vardiya Yönetim Sistemi �
 LABEL org.opencontainers.image.url="https://github.com/anomalyco/vardiyasystem"
 LABEL org.opencontainers.image.source="https://github.com/anomalyco/vardiyasystem"
 LABEL org.opencontainers.image.licenses="MIT"
-LABEL org.opencontainers.image.base.name="nginx:1.31-alpine"
+LABEL org.opencontainers.image.base.name="public.ecr.aws/docker/library/nginx:1.31-alpine"
 
 RUN addgroup -S vardiya && \
     adduser -S vardiya -G vardiya && \
