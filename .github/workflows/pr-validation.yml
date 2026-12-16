@@ -458,6 +458,9 @@ jobs:
       - uses: actions/checkout@v7
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
+        with:
+          # Docker Hub currently blocks the default moby/buildkit image pull.
+          driver-opts: image=public.ecr.aws/vend/moby/buildkit:buildx-stable-1
       - name: Build ${{ matrix.service }} image
         uses: docker/build-push-action@v7
         with:
