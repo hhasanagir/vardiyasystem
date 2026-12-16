@@ -268,6 +268,24 @@ test('node-version: registry-mirrored node base images are recognized', () => {
   }
 });
 
+test('node-version: native-validation may pin Node 24 for the Capacitor CLI', () => {
+  const root = makeFixture({
+    '.github/workflows/native-validation.yml': [
+      'name: Native Platform Validation',
+      'env:',
+      "  NODE_VERSION: '24'",
+      'jobs:',
+      '  android:',
+      '    runs-on: ubuntu-24.04',
+    ].join('\n'),
+  });
+  try {
+    assert.deepEqual(failsOn(root, 'node-version'), []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('compose-prod-images: a :latest fallback is rejected', () => {
   const root = makeFixture({
     'docker-compose.prod.yml':

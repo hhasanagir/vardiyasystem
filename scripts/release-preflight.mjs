@@ -46,8 +46,14 @@ const CHECKS = [
     const nvmrc = cleanScalar(read(root, '.nvmrc'));
     if (!/^\d+$/.test(nvmrc)) failures.push(`.nvmrc is not a bare major version: "${nvmrc}"`);
 
+    // Capacitor 9's CLI requires Node >= 24. The manual native validation
+    // workflow is tooling-only (no runtime image, no release path), so it is
+    // intentionally allowed to differ from the project's .nvmrc major.
+    const nodeVersionExceptions = new Set(['.github/workflows/native-validation.yml']);
+
     const workflows = listFiles(root, '.github/workflows').filter((f) => f.endsWith('.yml'));
     for (const wf of workflows) {
+      if (nodeVersionExceptions.has(wf)) continue;
       const text = stripBom(read(root, wf));
       const m = /NODE_VERSION:\s*['"]?([\d.]+)['"]?/.exec(text);
       if (m && cleanScalar(m[1]) !== nvmrc) {

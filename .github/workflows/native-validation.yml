@@ -1,4 +1,4 @@
-# Manual native validation for PR-1 security remediation.
+# Manual native validation for Capacitor / native platform changes.
 #
 # This workflow is intentionally workflow_dispatch-only: it prepares an auditable
 # JDK 21 / Xcode 26 validation path without changing any existing required PR gate.
@@ -17,12 +17,13 @@ permissions:
   contents: read
 
 env:
-  NODE_VERSION: '22'
+  # Capacitor 9 CLI requires Node >= 24 (see PR #228 native validation run 49888594420).
+  NODE_VERSION: '24'
   JAVA_VERSION: '21'
 
 jobs:
   android:
-    name: Android (JDK 21 / Gradle 8.14.3)
+    name: Android (JDK 21 / Gradle 9.8.2)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -44,7 +45,7 @@ jobs:
         run: |
           java -version 2>&1 | tee java-version.txt
           java -version 2>&1 | grep -q 'version "21' || {
-            echo "JDK 21 is required by the Capacitor 8 Android plugins"
+            echo "JDK 21 is required by the Capacitor Android plugins"
             exit 1
           }
 
@@ -59,7 +60,9 @@ jobs:
       - name: Install required Android SDK packages
         run: |
           yes | sdkmanager --licenses > /dev/null
-          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          # Capacitor 9 / AGP 9.4.1 target API 37 (compileSdk/targetSdk 37).
+          # From API 37 the SDK platform package is published as "android-37.0", not "android-37".
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
 
       - name: Install frontend dependencies
         run: npm ci
@@ -141,7 +144,7 @@ jobs:
           xcodebuild -version
           XCODE_MAJOR="$(xcodebuild -version | awk '/^Xcode/ {split($2, v, "."); print v[1]}')"
           if [ -z "$XCODE_MAJOR" ] || [ "$XCODE_MAJOR" -lt 26 ]; then
-            echo "Capacitor 8 requires Xcode 26.0 or newer"
+            echo "Capacitor requires Xcode 26.0 or newer"
             exit 1
           fi
 
