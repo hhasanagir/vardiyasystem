@@ -21,8 +21,11 @@ RUN npx prisma generate
 
 COPY tsconfig*.json ./
 COPY src ./src
+# Generate before build (types), prune dev deps, then regenerate the client so
+# npm prune cannot leave node_modules/.prisma empty in the runtime image.
 RUN npm run build && \
     npm prune --omit=dev && \
+    npx prisma generate && \
     npm cache clean --force && \
     rm -rf /root/.npm /tmp/*
 
