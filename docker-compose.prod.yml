@@ -147,7 +147,6 @@ services:
         export JWT_REFRESH_TOKEN_SECRET=\"$$(cat /run/secrets/jwt_refresh_secret)\" &&
         export COOKIE_SECRET=\"$$(cat /run/secrets/cookie_secret)\" &&
         export ENCRYPTION_MASTER_KEY=\"$$(cat /run/secrets/encryption_master_key)\" &&
-        npx prisma generate &&
         npx prisma migrate deploy &&
         node dist/src/main
       "
