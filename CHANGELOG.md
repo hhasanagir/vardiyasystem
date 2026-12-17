@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+_No unreleased changes yet._
+
+## [1.0.1] - 2026-12-17
+
 ### Added
 
 - **Scheduling grid UX (Faz 3)**: quick assign, filter/view controls, undo, bulk edit,

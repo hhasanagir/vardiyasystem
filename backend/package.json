@@ -1,6 +1,6 @@
 {
   "name": "vardiya-backend",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "VardiyaOS Backend API",
   "scripts": {
     "build": "nest build",
