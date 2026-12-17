@@ -122,6 +122,18 @@ postgres:
     limits:
       cpu: 2
       memory: 2Gi
+  exporter:
+    enabled: true
+    image:
+      repository: prometheuscommunity/postgres-exporter
+      tag: v0.15.0
+    resources:
+      requests:
+        cpu: 50m
+        memory: 32Mi
+      limits:
+        cpu: 200m
+        memory: 64Mi
   backup:
     enabled: true
     schedule: "0 3 * * *"

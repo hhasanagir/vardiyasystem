@@ -69,6 +69,43 @@ spec:
               command: [pg_isready, -U, vardiya, -d, vardiyasystem]
             initialDelaySeconds: 5
             periodSeconds: 5
+        {{- if .Values.exporter.enabled }}
+        - name: postgres-exporter
+          image: "{{ .Values.exporter.image.repository }}:{{ .Values.exporter.image.tag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          securityContext:
+            {{- include "vardiya.containerSecurityContext" (dict "readOnlyRootFilesystem" true) | nindent 12 }}
+          command: ["/bin/sh", "-c"]
+          args:
+            - export DATA_SOURCE_NAME="postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@127.0.0.1:5432/${POSTGRES_DB}?sslmode=disable" && exec /bin/postgres_exporter
+          ports:
+            - containerPort: 9187
+              protocol: TCP
+              name: metrics
+          env:
+            - name: POSTGRES_USER
+              value: vardiya
+            - name: POSTGRES_DB
+              value: vardiyasystem
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.existingSecret }}
+                  key: postgres_password
+          resources: {{ toYaml .Values.exporter.resources | nindent 12 }}
+          livenessProbe:
+            httpGet:
+              port: 9187
+              path: /metrics
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              port: 9187
+              path: /metrics
+            initialDelaySeconds: 5
+            periodSeconds: 10
+        {{- end }}
   volumeClaimTemplates:
     - metadata:
         name: data
