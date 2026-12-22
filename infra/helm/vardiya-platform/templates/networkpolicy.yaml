@@ -136,18 +136,23 @@ spec:
   policyTypes:
     - Ingress
   ingress:
+    # Admin console lives on the same 6432 port as pool traffic; limit it to the
+    # backend. The metrics exporter sidecar scrapes localhost, so Prometheus only
+    # needs the exported 9127 port.
     - from:
         - podSelector:
             matchLabels:
               {{- include "vardiya.selectorLabels" . | nindent 14 }}
               app.kubernetes.io/component: backend
+      ports:
+        - protocol: TCP
+          port: 6432
+    - from:
         - podSelector:
             matchLabels:
               {{- include "vardiya.selectorLabels" . | nindent 14 }}
               app.kubernetes.io/component: prometheus
       ports:
-        - protocol: TCP
-          port: 6432
         - protocol: TCP
           port: 9127
 ---
