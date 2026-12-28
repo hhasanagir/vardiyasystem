@@ -52,7 +52,7 @@
     "@capacitor/status-bar": "^9.0.2",
     "@capgo/capacitor-native-biometric": "^9.0.1",
     "@primeng/themes": "^21.0.4",
-    "chart.js": "^4.6.3",
+    "chart.js": "^4.6.4",
     "primeicons": "^8.1.0",
     "primeng": "^22.1.6",
     "rxjs": "~7.8.0",
