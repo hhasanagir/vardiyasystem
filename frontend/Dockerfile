@@ -2,7 +2,7 @@
 # Multi-stage: builder → nginx
 # Serves pre-built Angular SPA with custom nginx config
 
-FROM public.ecr.aws/docker/library/node:22-alpine AS builder
+FROM public.ecr.aws/docker/library/node:26-alpine AS builder
 
 LABEL stage="builder"
 LABEL org.opencontainers.image.description="VardiyaOS Frontend — build stage"
